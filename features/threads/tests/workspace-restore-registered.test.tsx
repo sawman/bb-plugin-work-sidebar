@@ -43,7 +43,7 @@ async function registeredList({
   const onNavigate = vi.fn();
   const slot = renderSlot(app.threadLists[0]!, {
     activeThreadId: null, activeProjectId: null, isCompactViewport: false,
-    onNavigate, searchQuery: "",
+    onNavigate, experimental_scrollElement: document.createElement("div"),
   }, {
     ...threadControlsHost,
     threadActions: (target) => threadControlsHost.threadActions(target).map((entry) => ({

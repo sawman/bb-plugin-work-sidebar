@@ -28,6 +28,7 @@ export function useThreadRowActions({
     setRenaming(false);
   };
   const archiveTree = async () => {
+    if (!actions.canArchive) return;
     // BB owns recursive archive. Persist removing this tree from a custom
     // group first, so no archived thread retains a stale group membership.
     if (!groupId) {
@@ -54,6 +55,8 @@ export function useThreadRowActions({
     commitRename,
     startRename: () => setRenaming(true),
     cancelRename: () => setRenaming(false),
+    canArchive: actions.canArchive,
+    canDelete: actions.canDelete,
     archiveTree,
     requestDeleteTree: () => actions.requestDelete(thread.id),
     setPinned: (pinned: boolean) => void actions.setPinned(thread.id, pinned),

@@ -38,7 +38,21 @@ function timelineFixture(status: "active" | "paused" | "blocked" | "usageLimited
         workflowName: null,
       },
     ],
-    activeWorkflows: [],
+    activeWorkflows: [
+      {
+        id: "checks",
+        description: "Run checks",
+        summary: null,
+        error: null,
+        taskType: "workflow",
+        taskStatus: "running" as const,
+        startedAt: 200,
+        completedAt: null,
+        model: null,
+        workflowName: "CI checks",
+        presentation: { title: "Verify build", detail: "Integration tests" },
+      },
+    ],
   };
 }
 
@@ -97,14 +111,26 @@ describe("registered Work timeline selectors", () => {
     expect(timeline).toHaveBeenCalledWith({ threadId: "thr_child" });
     expect(timeline).toHaveBeenCalledWith({
       threadId: "thr_child",
-      summaryOnly: "true",
-      segmentLimit: "1",
+      segmentLimit: 1,
+      deferContent: true,
+      includeNestedRows: false,
     });
     expect(goal).toMatchObject({ objective: "Ship the snapshot" });
     expect(plan).toEqual({
       items: [{ id: "one", text: "Add tests", status: "in_progress" }],
     });
-    expect(background).toMatchObject({ items: [{ id: "watch" }] });
+    expect(background.items).toEqual([
+      {
+        id: "watch", kind: "command", title: "Watch tests", detail: null,
+        taskType: "monitor", status: "running", startedAt: 100, completedAt: null,
+        model: "gpt-5.6-terra",
+      },
+      {
+        id: "checks", kind: "workflow", title: "Verify build", detail: "Integration tests",
+        taskType: "workflow", status: "running", startedAt: 200, completedAt: null,
+        model: null,
+      },
+    ]);
     expect(activity).toMatchObject({
       latest: { text: "Focused suite is green", kind: "assistant" },
       lastUser: { text: "Run the focused suite", kind: "user" },

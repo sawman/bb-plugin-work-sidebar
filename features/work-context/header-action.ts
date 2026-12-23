@@ -7,11 +7,11 @@ export const workHeaderAction: PluginThreadActionRegistration = {
   icon: "ListTodo",
   group: "work-sidebar",
   placement: "header",
-  item: ({ experimental_panel }) => ({
+  item: ({ panel }) => ({
     label: "Work",
     icon: "ListTodo",
     run: () => {
-      experimental_panel.openTab({
+      panel.openTab({
         tab: { context: { kind: "thread" }, availability: "action", id: "work-context" },
       });
     },

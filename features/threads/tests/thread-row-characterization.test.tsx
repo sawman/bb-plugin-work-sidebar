@@ -450,4 +450,6 @@ describe("R21D ThreadRow characterization", () => {
   });
 });
 
-vi.mock("@/shared/use-thread-controls", () => ({ useThreadControls: () => host.actions }));
+vi.mock("@/shared/use-thread-controls", () => ({
+  useThreadControls: () => ({ ...host.actions, canArchive: true, canDelete: true }),
+}));

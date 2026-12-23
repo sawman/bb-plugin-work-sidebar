@@ -85,11 +85,12 @@ async function leftSlot({
   threads = [thread("thr_one", "One"), thread("thr_two", "Two")],
   groups = [{ id: "group_later", name: "Later", threadIds: [] as string[] }],
   activeProjectId = null,
-  hostSearchQuery = "",
+  hostSearchQuery,
   sidebarDraftThreadIds = [],
   providers = [],
   settings,
   rpc = {},
+  threadActions = threadControlsHost.threadActions,
 }: {
   threads?: ReturnType<typeof thread>[];
   groups?: { id: string; name: string; threadIds: string[] }[];
@@ -99,6 +100,7 @@ async function leftSlot({
   providers?: unknown[];
   settings?: Record<string, string | boolean>;
   rpc?: Record<string, unknown>;
+  threadActions?: typeof threadControlsHost.threadActions;
 } = {}) {
   getPluginQueryClient().clear();
   const app = await loadPluginApp(() => import("../../../app"));
@@ -152,10 +154,13 @@ async function leftSlot({
       activeProjectId,
       isCompactViewport: false,
       onNavigate: vi.fn(),
-      searchQuery: hostSearchQuery,
+      experimental_scrollElement: document.createElement("div"),
+      // Exercise the old host prop only in the legacy-search isolation case.
+      ...(hostSearchQuery === undefined ? {} : { searchQuery: hostSearchQuery }),
     },
     {
       ...threadControlsHost,
+      threadActions,
       sidebarThreads: { status: "ready", projects: [project], threads },
       providers: { status: "ready", providers: providers as never },
       settings,
@@ -2013,6 +2018,55 @@ describe("R18 registered left sidebar parity", () => {
       }),
     );
     crossGroup.lifecycle.unmount();
+  });
+
+  it("waits for native lifecycle actions on active and Recycle Bin rows", async () => {
+    const groups = [{ id: "group_later", name: "Later", threadIds: ["thr_active"] }];
+    const saveThreadGroups = vi.fn(({ groups }: { groups: unknown[] }) => ({ groups }));
+    const slot = await leftSlot({
+      threads: [
+        thread("thr_active", "Active thread"),
+        thread("thr_binned_pending", "Pending in bin"),
+        thread("thr_binned_ready", "Ready in bin"),
+      ],
+      threadActions: (target) => target.id === "thr_binned_ready"
+        ? threadControlsHost.threadActions(target)
+        : [],
+      rpc: {
+        getThreadGroups: () => ({ groups, disclosures: { "recycle-bin": true } }),
+        getRecycleBin: () => ({
+          entries: ["thr_binned_pending", "thr_binned_ready"].map((threadId) => ({
+            threadId, originGroupId: null, binnedAt: 1,
+          })),
+        }),
+        saveThreadGroups,
+      },
+    });
+
+    const group = await slot.findByRole("region", { name: "Later threads" });
+    const active = within(group).getByRole("link", { name: /Active thread/ });
+    fireEvent.contextMenu(active);
+    for (const label of ["Archive", "Delete"]) {
+      const control = slot.getByRole("menuitem", { name: label });
+      expect(control.hasAttribute("disabled")).toBe(true);
+      fireEvent.click(control);
+    }
+    expect(saveThreadGroups).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    fireEvent.contextMenu(await slot.findByRole("button", { name: /Pending in bin/ }));
+    const pending = slot.getByRole("menuitem", { name: "Archive" });
+    expect(pending.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(pending);
+    expect(lifecycleCalls).toEqual([]);
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    fireEvent.keyDown(slot.getByRole("button", { name: /Ready in bin/ }), {
+      key: "F10", shiftKey: true,
+    });
+    fireEvent.click(slot.getByRole("menuitem", { name: "Archive" }));
+    expect(lifecycleCalls).toEqual([{ method: "archive", threadId: "thr_binned_ready" }]);
+    slot.lifecycle.unmount();
   });
 
   it("persists group cleanup before archiving a grouped thread tree", async () => {

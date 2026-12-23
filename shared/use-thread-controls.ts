@@ -2,33 +2,15 @@ import {
   experimental_useThreadActions,
   useBbNavigate,
   useSdk,
-  type PluginThreadActionTarget,
 } from "@get-bb/plugin-sdk/app";
 import { toast } from "sonner";
 
-type ThreadControlTarget = Pick<PluginThreadActionTarget, "id" | "projectId" | "parentThreadId" | "parentNotifications" | "isUnread"> & {
-  archivedAt?: number | null;
-  pinnedAt?: number | null;
-  sectionId?: string | null;
-  status?: PluginThreadActionTarget["status"];
-  environment?: { id: string | null; path: string | null } | null;
-};
-
 /** Host navigation and optimistic writes; BB still owns recursive confirmation. */
-export function useThreadControls(thread: ThreadControlTarget) {
+export function useThreadControls(thread: { id: string }) {
   const sdk = useSdk();
   const navigate = useBbNavigate();
   const lifecycleActions = experimental_useThreadActions({
     id: thread.id,
-    projectId: thread.projectId,
-    parentThreadId: thread.parentThreadId,
-    parentNotifications: thread.parentNotifications,
-    isUnread: thread.isUnread,
-    archivedAt: thread.archivedAt ?? null,
-    pinnedAt: thread.pinnedAt ?? null,
-    sectionId: thread.sectionId ?? null,
-    status: thread.status ?? "idle",
-    environment: thread.environment?.id ? { id: thread.environment.id, path: thread.environment.path } : null,
   }, { keys: ["bb--core/archive", "bb--core/delete"] });
   const runLifecycle = (key: string) => {
     const entry = lifecycleActions.find((candidate) => candidate.key === key);

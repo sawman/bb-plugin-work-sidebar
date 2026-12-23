@@ -18,7 +18,9 @@ describe("R2 app registration and Query lifecycle", () => {
     const registration = app.threadActions.find(({ id }) => id === "work-context-header")!;
     const action = registration.item({
       thread: { ...sidebarThreadFixture(), environment: null }, data: undefined, sdk: {} as never, navigate: {} as never,
-      experimental_panel: { openTab, getTabs: vi.fn(), selectTab: vi.fn(), closeTab: vi.fn(), toggleTab: vi.fn(), close: vi.fn() },
+      panel: { openTab, getTabs: vi.fn(), selectTab: vi.fn(), closeTab: vi.fn(), toggleTab: vi.fn(), close: vi.fn() },
+      composer: null,
+      threadRequests: { requestArchive: vi.fn(), requestDelete: vi.fn() },
     });
     expect(registration.placement).toBe("header");
     expect(action).toMatchObject({ label: "Work", icon: "ListTodo" });
@@ -110,7 +112,7 @@ describe("R2 app registration and Query lifecycle", () => {
       activeProjectId: null,
       isCompactViewport: false,
       onNavigate: () => undefined,
-      searchQuery: "",
+      experimental_scrollElement: document.createElement("div"),
     }, {
       rpc: {
         getSidebarAppearance: () => ({
@@ -335,7 +337,7 @@ describe("R2 app registration and Query lifecycle", () => {
         activeProjectId: null,
         isCompactViewport: false,
         onNavigate: () => undefined,
-        searchQuery: "",
+        experimental_scrollElement: document.createElement("div"),
       });
       const right = renderSlot(app.threadPanelActions[0]!, {
         threadId: `thr_generation_${generation}`,
@@ -378,7 +380,7 @@ describe("R2 app registration and Query lifecycle", () => {
         activeProjectId: null,
         isCompactViewport: false,
         onNavigate: () => undefined,
-        searchQuery: "",
+        experimental_scrollElement: document.createElement("div"),
       },
       { rpc },
     );
@@ -540,7 +542,7 @@ describe("R6 mounted Tasks reads", () => {
         activeProjectId: null,
         isCompactViewport: false,
         onNavigate: () => undefined,
-        searchQuery: "",
+        experimental_scrollElement: document.createElement("div"),
       },
       { rpc },
     );
@@ -600,7 +602,7 @@ describe("R6 mounted Tasks reads", () => {
         activeProjectId: null,
         isCompactViewport: false,
         onNavigate: () => undefined,
-        searchQuery: "",
+        experimental_scrollElement: document.createElement("div"),
       },
       {
         rpc: {

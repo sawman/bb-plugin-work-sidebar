@@ -48,7 +48,7 @@ describe("queued message sidebar lifecycle", () => {
       .mockResolvedValueOnce({ messages: [] });
     const slot = renderSlot(
       app.threadLists[0]!,
-      { activeThreadId: null, activeProjectId: null, isCompactViewport: false, onNavigate: vi.fn(), searchQuery: "" },
+      { activeThreadId: null, activeProjectId: null, isCompactViewport: false, onNavigate: vi.fn(), experimental_scrollElement: document.createElement("div") },
       {
         sidebarThreads: { status: "ready", projects: [{ id: "project", name: "Project", isPersonal: false, href: "/projects/project", settingsHref: "/projects/project/settings" }], threads: [thread] },
         rpc: {

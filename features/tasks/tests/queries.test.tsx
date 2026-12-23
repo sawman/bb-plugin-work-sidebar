@@ -152,8 +152,7 @@ function leftProps() {
     activeProjectId: null,
     isCompactViewport: false,
     onNavigate: () => undefined,
-    searchQuery: "",
-    Original: () => null,
+    experimental_scrollElement: document.createElement("div"),
   };
 }
 

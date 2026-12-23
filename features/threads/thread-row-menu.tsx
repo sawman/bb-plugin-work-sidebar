@@ -103,11 +103,16 @@ export function ThreadRowMenu({
         >
           Recycle Bin
         </ContextMenuItem>
-        <ContextMenuItem data-tone="destructive" onSelect={() => void actions.archiveTree()}>
+        <ContextMenuItem
+          data-tone="destructive"
+          disabled={!actions.canArchive}
+          onSelect={() => void actions.archiveTree()}
+        >
           Archive
         </ContextMenuItem>
         <ContextMenuItem
           data-tone="destructive"
+          disabled={!actions.canDelete}
           onSelect={actions.requestDeleteTree}
         >
           Delete

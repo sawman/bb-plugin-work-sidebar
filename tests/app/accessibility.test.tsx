@@ -328,7 +328,7 @@ describe("R19D registered slot accessibility", () => {
         activeProjectId: "project_1",
         isCompactViewport: false,
         onNavigate: () => undefined,
-        searchQuery: "",
+        experimental_scrollElement: document.createElement("div"),
       },
       { rpc: fixture() },
     );

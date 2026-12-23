@@ -117,8 +117,10 @@ Active/custom groups and thread pickers. Restore returns to the recorded
 group, falling back to Active if it vanished. Restore is an explicit action,
 not a drag back into a custom group.
 
-Host Archive is a separate recursive lifecycle action in the destructive menu;
-binning must never call it. Optional retention requires an explicitly
+Host Archive is a separate recursive lifecycle action in the destructive menu.
+Thread controls resolve the native archive and delete entries by thread ID so
+BB supplies the current target, action availability and confirmation.
+Optional retention requires an explicitly
 configured BB automation invoking `expireRecycleBinThreads({ retentionDays })`.
 The plugin starts no retention timer. Eligible expiry archives through BB,
 removes accepted bin records and invalidates Threads.

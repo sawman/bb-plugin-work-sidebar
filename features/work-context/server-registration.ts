@@ -64,8 +64,9 @@ export function createWorkContextRegistration(
       timeline: ({ threadId }) =>
         bb.sdk.threads.timeline({
           threadId,
-          summaryOnly: "true",
-          segmentLimit: "1",
+          segmentLimit: 1,
+          deferContent: true,
+          includeNestedRows: false,
         }),
     }),
   );

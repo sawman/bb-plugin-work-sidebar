@@ -17,11 +17,12 @@ function fixture(run: (request: any) => Promise<any>) {
 }
 
 describe("native PR provider migration", () => {
-  it("matches all four installed provider wire schemas, and action scopes", () => {
+  it("matches the provider wire schemas and leaves mutation invalidation with the provider", () => {
     for (const method of inspectedContract) {
       const local = nativeStatusContract[method.method as keyof typeof nativeStatusContract];
       expect(z.toJSONSchema(local.input)).toEqual(method.inputSchema);
       expect(z.toJSONSchema(local.output)).toEqual(method.outputSchema);
+      expect(local).not.toHaveProperty("invalidates");
     }
   });
   it("reads an absent PR through the installed keyed plugin at the Changes summary boundary", async () => {
@@ -98,13 +99,12 @@ describe("native PR provider migration", () => {
     expect(callRpc).toHaveBeenCalledOnce();
   });
 
-  it("matches keyed read limits and native action scope/tags", () => {
+  it("matches keyed read limits, environment tags and native action inputs", () => {
     expect(nativeStatusContract.pullRequests.input.safeParse({ keys: [] }).success).toBe(false);
     expect(nativeStatusContract.pullRequests.input.safeParse({ keys: Array(201).fill("env") }).success).toBe(false);
     expect(nativeStatusContract.pullRequests.keyTags("env_a")).toEqual(["environment:env_a"]);
     for (const action of [nativeStatusContract.markReady, nativeStatusContract.markDraft]) {
       expect(action.input.parse({ environmentId: "env_a" })).toEqual({ environmentId: "env_a" });
-      expect(action.invalidates({ environmentId: "env_a" })).toEqual(["environment:env_a"]);
       expect(action.input.safeParse({ environmentId: "env_a", url: "wrong" }).success).toBe(false);
     }
     expect(nativeStatusContract.merge.input.parse({ environmentId: "env_a", method: "squash" }).method).toBe("squash");

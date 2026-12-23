@@ -27,7 +27,7 @@ function Controls() {
   </>;
 }
 
-describe("BB 0.46 thread control contracts", () => {
+describe("BB thread control contracts", () => {
   it.each([
     ["Rename", "update", { threadId: "thr_target", title: "New title" }],
     ["Pin", "pin", { threadId: "thr_target" }],
@@ -47,8 +47,7 @@ describe("BB 0.46 thread control contracts", () => {
     const archive = vi.fn(async () => {});
     const requestDelete = vi.fn(async () => {});
     const resolveActions = vi.fn((target) => {
-      expect(target).toMatchObject({ id: "thr_target", parentThreadId: "thr_parent",
-        archivedAt: 7, pinnedAt: 3, sectionId: "section", isUnread: true, parentNotifications: "stuck", environment: null });
+      expect(target).toEqual({ id: "thr_target" });
       return [{ key: "bb--core/archive", pluginId: "bb--core", group: "lifecycle",
         action: { label: "Archive", icon: "Archive" as const, run: archive } },
       { key: "bb--core/delete", pluginId: "bb--core", group: "lifecycle",

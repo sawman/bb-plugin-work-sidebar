@@ -27,7 +27,7 @@ describe("R19A registered left-slot transitions", () => {
       activeProjectId: null,
       isCompactViewport: false,
       onNavigate: () => undefined,
-      searchQuery: "",
+      experimental_scrollElement: document.createElement("div"),
     };
     const slot = renderSlot(app.threadLists[0]!, props);
     expect(slot.getByRole("status").textContent).toBe("Loading threads…");

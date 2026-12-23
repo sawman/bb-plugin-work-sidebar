@@ -10,7 +10,12 @@ async function trackSlot(createWorkTask: ReturnType<typeof vi.fn>, text: string,
   const app = await loadPluginApp(() => import("../../app"));
   const registration = app.composerCustomizations[0]!.actions!.find((action) => action.id === "track-work")!;
   return renderSlot(registration, {}, {
-    composer: { scope: { kind: "thread", threadId: "thr_track" }, text, mentions, attachments },
+    composer: {
+      scope: { kind: "thread", threadId: "thr_track", projectId: "project", environmentId: null },
+      text,
+      mentions,
+      attachments,
+    },
     rpc: { createWorkTask } as never,
   });
 }

@@ -209,13 +209,13 @@ function rpcFixtures(
 async function app() {
   return loadPluginApp(() => import("../../../app"));
 }
-function leftProps(searchQuery = "") {
+function leftProps() {
   return {
     activeThreadId: "thr_test",
     activeProjectId: null,
     isCompactViewport: false,
     onNavigate: () => undefined,
-    searchQuery,
+    experimental_scrollElement: document.createElement("div"),
   };
 }
 async function leftSlot(

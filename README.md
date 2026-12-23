@@ -18,9 +18,9 @@ Then reload it after updating configuration or source:
 bb plugin reload work-sidebar
 ```
 
-The plugin requires BB `>=0.47.1` with plugin SDK `>=0.6.79`, as declared
-in [package.json](package.json). The exact development SDK pin is separate
-from these minimums. See the [BB 0.47.1 SDK compatibility note](docs/compatibility/bb-0.47.1/SIDEBAR-SDK.md).
+The plugin requires BB `>=0.52.0` with plugin SDK `>=0.6.255`. The development
+SDK is pinned to `0.6.255`. See [package.json](package.json) and the
+[BB 0.52.0 SDK compatibility note](docs/compatibility/bb-0.52.0/SIDEBAR-SDK.md).
 
 ## BB integration dependencies
 

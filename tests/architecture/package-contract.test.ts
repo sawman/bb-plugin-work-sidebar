@@ -17,21 +17,21 @@ const packageLock = JSON.parse(readFileSync(resolve(repositoryRoot, "package-loc
 const rootLockPackage = packageLock.packages[""]!;
 
 const hostShims = {
-  "@pierre/diffs": "1.2.12",
-  "@radix-ui/react-alert-dialog": "1.2.1",
-  "@radix-ui/react-context-menu": "2.4.1",
-  "@radix-ui/react-dialog": "1.3.1",
-  "@radix-ui/react-dropdown-menu": "2.2.1",
-  "@radix-ui/react-hover-card": "1.2.1",
-  "@radix-ui/react-menubar": "1.2.1",
-  "@radix-ui/react-navigation-menu": "1.4.1",
-  "@radix-ui/react-popover": "1.3.1",
-  "@radix-ui/react-select": "2.4.1",
-  "@radix-ui/react-tooltip": "1.4.1",
+  "@pierre/diffs": "1.7.2",
+  "@radix-ui/react-alert-dialog": "1.2.2",
+  "@radix-ui/react-context-menu": "2.4.2",
+  "@radix-ui/react-dialog": "1.3.2",
+  "@radix-ui/react-dropdown-menu": "2.2.2",
+  "@radix-ui/react-hover-card": "1.2.2",
+  "@radix-ui/react-menubar": "1.2.2",
+  "@radix-ui/react-navigation-menu": "1.4.2",
+  "@radix-ui/react-popover": "1.3.2",
+  "@radix-ui/react-select": "2.4.2",
+  "@radix-ui/react-tooltip": "1.4.2",
   "class-variance-authority": "0.7.1",
   clsx: "2.1.1",
-  sonner: "1.7.4",
-  "tailwind-merge": "3.7.0",
+  sonner: "2.0.8",
+  "tailwind-merge": "3.7.3",
   vaul: "1.1.2",
   react: "19.3.1",
   "react-dom": "19.3.1",
@@ -39,9 +39,9 @@ const hostShims = {
 
 describe("R1 package and compile boundary", () => {
   it("pins the SDK and keeps host shims out of the plugin bundle", () => {
-    expect(packageJson.engines?.bb).toBe(">=0.49.0");
-    expect(packageJson.engines?.bbPluginSdk).toBe(">=0.6.132");
-    expect(packageJson.devDependencies?.["@get-bb/plugin-sdk"]).toBe("0.6.132");
+    expect(packageJson.engines?.bb).toBe(">=0.52.0");
+    expect(packageJson.engines?.bbPluginSdk).toBe(">=0.6.255");
+    expect(packageJson.devDependencies?.["@get-bb/plugin-sdk"]).toBe("0.6.255");
     expect(packageJson.dependencies?.["@get-bb/plugin-sdk"]).toBeUndefined();
     expect(rootLockPackage.engines).toEqual(packageJson.engines);
 
@@ -64,15 +64,19 @@ describe("R1 package and compile boundary", () => {
     expect(packageJson.devDependencies?.["jsdom"]).toBeDefined();
     expect(packageJson.devDependencies?.["axe-core"]).toBe("^4.13.0");
     expect(packageJson.devDependencies?.["vitest-axe"]).toBe("^0.1.0");
-    expect(packageJson.dependencies?.["@tanstack/react-query"]).toBe("^5.106.1");
-    expect(packageLock.packages["node_modules/@tanstack/react-query"]?.version).toBe("5.106.1");
+    expect(packageJson.dependencies?.["@tanstack/react-query"]).toBe("^5.108.4");
+    expect(packageLock.packages["node_modules/@tanstack/react-query"]?.version).toBe("5.108.4");
+    expect(packageLock.packages["node_modules/@tanstack/query-core"]?.version).toBe("5.108.4");
     expect(packageLock.packages["node_modules/@get-bb/plugin-sdk/node_modules/@tanstack/react-query"]).toBeUndefined();
+    expect(packageLock.packages["node_modules/@get-bb/plugin-sdk/node_modules/@tanstack/query-core"]).toBeUndefined();
     expect(packageLock.packages["node_modules/@get-bb/plugin-sdk/node_modules/zod"]).toBeUndefined();
     expect(packageJson.dependencies?.zustand).toBeDefined();
     expect(packageJson.dependencies?.zod).toBe("4.6.7");
     expect(packageLock.packages["node_modules/zod"]?.version).toBe("4.6.7");
-    expect(packageJson.devDependencies?.["@types/react"]).toBe("19.3.0");
+    expect(packageJson.devDependencies?.["@types/react"]).toBe("19.3.3");
     expect(packageJson.devDependencies?.["@types/react-dom"]).toBe("19.3.0");
+    expect(packageLock.packages["node_modules/@types/react"]?.version).toBe("19.3.3");
+    expect(packageLock.packages["node_modules/@types/react-dom"]?.version).toBe("19.3.0");
     expect(packageJson.devDependencies?.["@tanstack/react-query"]).toBeUndefined();
     expect(packageJson.devDependencies?.zustand).toBeUndefined();
 

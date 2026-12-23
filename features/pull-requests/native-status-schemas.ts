@@ -1,4 +1,4 @@
-// Browser-safe native provider schema, matched to desktop-v0.47.1 contract.
+// Browser-safe native provider schema, matched to desktop-v0.52.0 contract.
 // Only Zod is imported; server contract composition stays server-only.
 import { z } from "zod";
 export const GITHUB_PR_STATUS_PLUGIN_ID = "bb--github-pr-status";
@@ -172,18 +172,12 @@ export const nativeStatusContract = {
       "Mark the environment's draft pull request ready for review.",
     input: environmentActionInputSchema,
     output: actionOutputSchema,
-    invalidates: ({ environmentId }: { environmentId: string }) => [
-      environmentPullRequestTag(environmentId),
-    ],
   },
   markDraft: {
     experimental_description:
       "Convert the environment's open pull request back to a draft.",
     input: environmentActionInputSchema,
     output: actionOutputSchema,
-    invalidates: ({ environmentId }: { environmentId: string }) => [
-      environmentPullRequestTag(environmentId),
-    ],
   },
   merge: {
     experimental_description:
@@ -192,8 +186,5 @@ export const nativeStatusContract = {
       .extend({ method: pullRequestMergeMethodSchema })
       .strict(),
     output: actionOutputSchema,
-    invalidates: ({ environmentId }: { environmentId: string }) => [
-      environmentPullRequestTag(environmentId),
-    ],
   },
 } as const;

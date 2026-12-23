@@ -73,8 +73,8 @@ both sidebars. React, React DOM, the SDK app runtime and host-shimmed singleton
 packages remain external; exact host-compatible tooling belongs in
 `devDependencies`. Query, Zustand and Zod are bundled runtime dependencies.
 The Work header entry is a public thread action with `placement: "header"`;
-BB renders it and folds it into the thread menu at compact widths. Its panel
-controller opens the registered Work action tab on the focused surface.
+BB renders it and folds it into the thread menu at compact widths. The action
+opens the registered Work tab through `panel.openTab` on the focused surface.
 
 ## Current feature contracts
 
@@ -88,11 +88,12 @@ controller opens the registered Work action tab on the focused surface.
 Work cards load independently. Goal reads the validated
 `provider-codex/goal` state from the public timeline's `extensionStates`;
 Plan reflects the timeline's pending todos.
-Background projects BB-reported commands/workflows rather than OS processes.
-The Work timeline snapshot service coalesces compatible reads while retaining
-separate full and summary-only snapshots. Agents projects unarchived children
-with shared runtime presentation and open/split navigation that preserves the
-current panel. These remain distinct feature responsibilities.
+Background projects BB-reported commands and workflows. It reads the latest
+timeline page with a one-segment limit, deferred content and nested rows
+disabled. The timeline snapshot service coalesces compatible reads and retains
+independent caches for full snapshots and bounded Background pages. Agents
+projects unarchived children with shared runtime presentation and open/split
+navigation that preserves the current panel.
 
 Agents model metadata stays in its bounded Query directory. Concurrent reads
 coalesce without cancelling an admitted read. A successful Query revision can
@@ -147,8 +148,10 @@ the unverified live keyboard/modifier/context-menu and empty/error states.
 
 ## Compatibility and verification
 
-The package declares minimum BB 0.49.0 and SDK 0.6.132; the exact development
-SDK pin is 0.6.132. The [BB 0.49.0 note](../compatibility/bb-0.49.0/SIDEBAR-SDK.md) records the used API migration and public file API audit. Use the
+The package declares minimum BB 0.52.0 and SDK 0.6.255. The development SDK
+is pinned to 0.6.255, with host shim versions locked to `desktop-v0.52.0`.
+[BB 0.52.0 SDK compatibility](../compatibility/bb-0.52.0/SIDEBAR-SDK.md)
+documents the API changes and BBPLUG-476 records validation. Use the
 [compatibility watchlist](../bb-compatibility-watchlist.md),
 [patch catalog](../../bb-plugins/README.md) and versioned deployment evidence
 for upgrades. Preserve their source/artifact manifests and rollback runbooks.

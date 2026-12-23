@@ -101,7 +101,7 @@ describe("Agents projection model", () => {
         providerId: null,
         workspaceDisplayKind: "managed-worktree",
       },
-      host: { id: "host_1", name: "Developer Mac" },
+      host: { id: "host_1", name: "Developer Mac", experimental_icon: "Laptop" },
     }))).toEqual({
       label: "bb/r24-agents",
       detail: "R24 Agents worktree",
@@ -127,7 +127,7 @@ describe("Agents projection model", () => {
     });
 
     expect(agentWorkspacePresentation(thread("thr_host", "thr_root", {
-      host: { id: "host_1", name: "Developer Mac" },
+      host: { id: "host_1", name: "Developer Mac", experimental_icon: "Laptop" },
     }))).toEqual({
       label: "Developer Mac",
       detail: "Host workspace",

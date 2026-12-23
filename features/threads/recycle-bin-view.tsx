@@ -159,48 +159,51 @@ function RecycleBinRow({
   return (
     <article className="ws-thread ws-recycle-bin-row">
       <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <ActionTooltip label="Restore">
-            {(tooltipId) => <button
-            type="button"
-            className="ws-thread-anchor ws-sidebar-row"
-            onClick={onRestore}
-            aria-describedby={tooltipId}
-            >
-            <ThreadRowContent
-              providerId={thread.providerId}
-              provider={provider}
-              title={title}
-              metadata={
-                <ThreadWorkspaceBadge
-                  branchName={thread.environment?.branchName ?? null}
-                  environmentName={thread.environment?.name ?? null}
-                  workspaceDisplayKind={
-                    thread.environment?.workspaceDisplayKind ?? "other"
+        <ActionTooltip label="Restore">
+          {(tooltipId) => (
+            <ContextMenuTrigger asChild>
+              <button
+                type="button"
+                className="ws-thread-anchor ws-sidebar-row"
+                onClick={onRestore}
+                aria-describedby={tooltipId}
+              >
+                <ThreadRowContent
+                  providerId={thread.providerId}
+                  provider={provider}
+                  title={title}
+                  metadata={
+                    <ThreadWorkspaceBadge
+                      branchName={thread.environment?.branchName ?? null}
+                      environmentName={thread.environment?.name ?? null}
+                      workspaceDisplayKind={
+                        thread.environment?.workspaceDisplayKind ?? "other"
+                      }
+                      project={project}
+                      projectLabel={projectLabel}
+                    />
                   }
-                  project={project}
-                  projectLabel={projectLabel}
+                  trailing={
+                    duration ? (
+                      <time
+                        className="ws-thread-archive-age"
+                        aria-label={`Binned ${duration} ago`}
+                      >
+                        {duration}
+                      </time>
+                    ) : null
+                  }
                 />
-              }
-              trailing={
-                duration ? (
-                  <time
-                    className="ws-thread-archive-age"
-                    aria-label={`Binned ${duration} ago`}
-                  >
-                    {duration}
-                  </time>
-                ) : null
-              }
-            />
-            </button>}
-          </ActionTooltip>
-        </ContextMenuTrigger>
+              </button>
+            </ContextMenuTrigger>
+          )}
+        </ActionTooltip>
         <ContextMenuContent aria-label={`Actions for ${title}`}>
           <ContextMenuLabel>{title}</ContextMenuLabel>
           <ContextMenuItem onSelect={onRestore}>Restore</ContextMenuItem>
           <ContextMenuItem
             data-tone="destructive"
+            disabled={!actions.canArchive}
             onSelect={() => actions.archive(thread.id)}
           >
             Archive

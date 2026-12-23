@@ -38,11 +38,13 @@ export function sidebarThreadFixture(
     href: "/projects/project/threads/thr_test",
     isHidden: false,
     environment: null,
+    experimental_workEnvironmentIds: [],
     host: null,
     createdAt: 0,
     updatedAt: 0,
     lastReadAt: null,
     latestAttentionAt: 0,
+    experimental_statusChangedAt: 0,
     ...overrides,
     displayTitle: overrides.displayTitle ?? overrides.title ?? "Test thread",
   };

@@ -32,7 +32,7 @@ describe("R9 production ThreadRow host behavior", () => {
         activeProjectId: null,
         isCompactViewport: false,
         onNavigate: vi.fn(),
-        searchQuery: "",
+        experimental_scrollElement: document.createElement("div"),
       },
       {
         ...threadControlsHost,
