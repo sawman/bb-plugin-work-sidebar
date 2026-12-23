@@ -59,12 +59,17 @@ const legacyWeightRoles: Record<string, readonly TypographyRole[]> = {
 
 function stylesheetPaths() {
   const paths: string[] = [];
+  const taskEvidenceDirectory = join(repositoryRoot, ".agents", "memory");
   const visit = (directory: string) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const path = join(directory, entry.name);
       if (entry.isDirectory()) {
-        if (![".git", "dist", "node_modules"].includes(entry.name)) visit(join(directory, entry.name));
+        // Task evidence can include saved copies of generated plugin bundles.
+        if (path !== taskEvidenceDirectory && ![".git", "dist", "node_modules"].includes(entry.name)) {
+          visit(path);
+        }
       } else if (entry.name.endsWith(".css")) {
-        paths.push(join(directory, entry.name));
+        paths.push(path);
       }
     }
   };
