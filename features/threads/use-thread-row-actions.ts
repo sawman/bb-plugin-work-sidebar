@@ -29,8 +29,7 @@ export function useThreadRowActions({
   };
   const archiveTree = async () => {
     if (!actions.canArchive) return;
-    // BB owns recursive archive. Persist removing this tree from a custom
-    // group first, so no archived thread retains a stale group membership.
+    // Clear custom group membership before BB starts recursive archive.
     if (!groupId) {
       actions.archive(thread.id);
       return;
@@ -39,8 +38,7 @@ export function useThreadRowActions({
       await onMoveToGroup(thread.id, null);
       await actions.archive(thread.id);
     } catch {
-      // Persistence already surfaced the failure. Do not archive on a stale
-      // group mutation.
+      // The group mutation reports its own failures.
     }
   };
   return {

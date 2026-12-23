@@ -98,14 +98,11 @@ export function ThreadRowMenu({
           onMoveToGroup={onMoveToGroup}
         />
         <ContextMenuSeparator />
-        <ContextMenuItem
-          onSelect={() => (onMoveToRecycleBin ?? actions.archiveTree)(threadId)}
-        >
+        <ContextMenuItem onSelect={() => (onMoveToRecycleBin ?? actions.archiveTree)(threadId)}>
           Recycle Bin
         </ContextMenuItem>
         <ContextMenuItem
-          data-tone="destructive"
-          disabled={!actions.canArchive}
+          data-tone="destructive" disabled={!actions.canArchive}
           onSelect={() => void actions.archiveTree()}
         >
           Archive
