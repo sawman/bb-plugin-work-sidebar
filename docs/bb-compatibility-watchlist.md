@@ -9,7 +9,24 @@ removing any item below. Re-run the linked searches against the current open
 issues and pull requests, then confirm the shipped API through a typed plugin
 test—not just a changelog entry.
 
-Last checked: 2026-11-12 against BB 0.49.0 / SDK 0.6.132.
+Last checked on 2026-12-23 against BB 0.52.0 / SDK 0.6.255.
+
+## BB 0.52.0 audit
+
+The exact release still needs the bounded ACP question queue and the two Tasks
+capabilities. ACP can steer providers that advertise in-prompt support, and
+ordinary Questions detach tool calls through native notices. The plugin queue
+still supplies independent per-answer auto-send. Tasks still lacks an exposed
+thread-indexed RPC and drops the caller thread when the built-in CLI delegates.
+Native Automations already accepts personal projects, so keep it pristine.
+
+The two HTTP navigation gaps remain. SDK `openUrl` only follows the browser
+preference, and the left sidebar's app-wide URL host has no in-app browser
+callback. The right-panel URL host supplies one. Upstream issue and PR status
+was left at the last recorded check. [Exact source and stage evidence](compatibility/bb-0.52.0/README.md).
+
+BB 0.52.0 paginates native thread inventory. Apply the updated Questions
+disposal gate before any Questions write or reload. [Deployment recipe](compatibility/bb-0.52.0/DEPLOYMENT-READY.md).
 
 ## BB 0.49.0 audit
 
@@ -329,15 +346,15 @@ audit intentionally did not create speculative work.
   multi-call queue that keeps unanswered questions visible while each submitted
   answer immediately reaches the agent. The local plugin-only patch supplies
   that queue (maximum 32 questions) and `threads.send({ mode: "auto" })`
-  follow-up. It is cataloged against BB 0.49.0 with an exact source ref,
+  follow-up. It is cataloged against BB 0.52.0 with an exact source ref,
   regression suite, and rollback artifacts in
   [`bb-plugins/ask-user-question/`](../bb-plugins/ask-user-question/). On every
-  BB release, run `npm run bb-plugins:sync`: remove this patch only when ACP
+  BB release, run the [versioned preflight](../bb-plugins/README.md): remove this patch only when ACP
   provides equivalent queueing and auto-follow-up behavior, otherwise rebase
   it and retain its cross-provider test matrix.
 
 - [ ] **Thread-filtered Tasks read (BBPLUG-252).** Upstream BB Tasks still
-  lacks a thread-scoped indexed read. The deployed local Tasks patch supplies
+  lacks a thread-scoped indexed read. The local Tasks patch supplies
   `listTasksForThread({ threadId, statuses, includeCompleted, limit })` over
   the indexed `task_threads.thread_id` path, returning summaries and matching
   links in one bounded operation. Work Sidebar consumes it for the preview of five completed tasks; keep that contract or
@@ -349,7 +366,7 @@ audit intentionally did not create speculative work.
   and
   [pull requests](https://github.com/search?q=repo%3Aget-bb%2Fbb+is%3Aopen+%22listTasksForThread%22&type=pullrequests).
 - [ ] **Parented builtin Tasks dispatch (BBPLUG-230).** Upstream builtin
-  `bb tasks dispatch` still drops the invoking thread ID. The deployed local
+  `bb tasks dispatch` still drops the invoking thread ID. The local
   Tasks patch forwards the CLI context through the delegate RPC to
   `threads.spawn({ parentThreadId })`, so standard dispatch now produces a
   child thread. Retire the patch when upstream ships the same lifecycle.

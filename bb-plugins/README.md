@@ -1,21 +1,18 @@
 # Local BB plugin patches
 
-BB 0.49.0 / SDK 0.6.132 is installed with pristine Questions, Tasks and
-Automations, byte-matched to the cached release ZIP. Questions ACP queue and
-Tasks indexed thread read/parent forwarding remain required. Their old patches
-fail against 0.49 source and now have explicit versioned candidates; Automations
-remains retired. Worker audit is staging-only: root owns deployment and final
-acceptance. No installed writes/reload/restart or UI changes occurred.
+BB 0.52.0 uses SDK 0.6.255. The retained Questions and Tasks patches are
+cataloged against the exact desktop release. Automations remains retired.
+The [0.52.0 audit](../docs/compatibility/bb-0.52.0/README.md) records the
+candidate, validation, and limits. Use the
+[accepted stage](../docs/compatibility/bb-0.52.0/artifact-manifest.json),
+[deployment recipe](../docs/compatibility/bb-0.52.0/DEPLOYMENT-READY.md), and
+[pristine rollback](rollback/bb-0.52.0/README.md).
+The [mandatory verifier](verify-artifacts.py) checks exact stage and installed
+directories and every byte. Questions writes and reload require the separate
+zero-pending/resolving-form inventory across all pages.
 
-The [0.49 audit](../docs/compatibility/bb-0.49.0/README.md) records exact immutable
-source, honest failures, behavior/artifact gates and provenance limits. Use its
-[deployment-ready recipe](../docs/compatibility/bb-0.49.0/DEPLOYMENT-READY.md),
-[accepted stage manifest](../docs/compatibility/bb-0.49.0/artifact-manifest.json)
-and [pristine rollback](rollback/bb-0.49.0/README.md). The
-[mandatory verifier](verify-artifacts.py) checks exact directories and every byte.
-Questions writes/reload require the exact zero-pending/resolving-form disposal
-gate; an artifact verifier does not inspect live forms. Historical sync silently
-skips missing files; never use its unchecked `--deploy` copy path.
+The [0.49.0 audit](../docs/compatibility/bb-0.49.0/README.md) preserves the
+prior release's candidate and its own deployment boundary.
 
 Historical 0.47.1 deployment remains in its
 [deployment record](../docs/compatibility/bb-0.47.1/DEPLOYMENT.md), including live
@@ -39,7 +36,7 @@ payloads for Questions/Automations and [0.45 packages for all three plugins](rol
 Matching archives also cover [0.46.0](rollback/bb-0.46.0/README.md),
 [0.46.1](rollback/bb-0.46.1/README.md) and
 [0.47.1](rollback/bb-0.47.1/README.md) and
-[0.49.0](rollback/bb-0.49.0/README.md). Other historical deployments have local
+[0.49.0](rollback/bb-0.49.0/README.md) and [0.52.0](rollback/bb-0.52.0/README.md). Other historical deployments have local
 backups only; never use a different BB version's rollback payload.
 
 Historical BB 0.46.1 deployment on 2026-10-20 is preserved in
@@ -52,22 +49,24 @@ preflight; its HEAD must match the catalog's immutable source commit.
 
 | Built-in plugin | Patch | Status |
 | --- | --- | --- |
-| `ask-user-question` | [ACP answer continuation](ask-user-question/README.md) | BB 0.49.0 candidate; source gates/stage evidence in audit, root acceptance pending |
+| `ask-user-question` | [ACP answer continuation](ask-user-question/README.md) | BB 0.52.0 staging candidate |
 | `automations` | [Personal-project availability](automations/README.md) | Retired; keep pristine built-in |
-| `tasks` | [Thread workflow](tasks/README.md) | BB 0.49.0 candidate; indexed RPC/parenting retained, root acceptance pending |
+| `tasks` | [Thread workflow](tasks/README.md) | BB 0.52.0 staging candidate, indexed RPC and caller parenting retained |
 
 Deployment on 2026-10-09 reran the exact-source preflight (43 Questions, 136
 Automations, 412 Tasks tests, plus typechecks/builds). All installed artifacts
 match the verified stage byte-for-byte. Backup packages above record the
 version-matched pre-deployment artifacts and SHA-256 checksums.
 
-Run `npm run bb-plugins:sync` for the non-mutating source/test/build pass.
+Run `BB_PATCH_SOURCE_ROOT="$HOME/.bb/patch-sources/desktop-v0.52.0" npm run bb-plugins:sync`
+for the non-mutating 0.52.0 source, test, and build pass.
 Every cataloged Tasks patch now selects a [mandatory native behavior gate](tasks/README.md#mandatory-source-behavior-gate),
 which must pass before any artifact staging/deployment. It supplements the
 upstream suite and the separate exact-byte artifact verifier; historical
 preflight counts above are not evidence that the new gate ran then.
 For deployment or rollback, use the exact release's reviewed runbook and
-mandatory verifier rather than sync's historical copy path. Never use a
+mandatory verifier. The 0.52.0 catalog requires the exact local source and
+rejects sync's historical deployment flag. Never use a
 rollback payload from a different BB version.
 
 To preflight a downloaded desktop update before it becomes the running app,

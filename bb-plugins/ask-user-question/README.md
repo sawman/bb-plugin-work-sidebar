@@ -28,6 +28,16 @@ coverage for Cursor, OpenCode, and a custom ACP provider, plus dismissal.
 The versioned release criteria and live smoke matrix are in
 [TEST-PLAN.md](TEST-PLAN.md).
 
+## BB 0.52.0 compatibility
+
+BB 0.52.0 retains the ACP queue in [the versioned patch](acp-continuation-v0.52.patch).
+Shipped ordinary Questions keep the shared required form, native tool
+discovery, submission summaries, and reason-specific cancellation. The patched
+ACP renderer binds each inbox to its own display interaction and sends each
+validated answer independently through `threads.send({ mode: "auto" })`.
+See the [audit](../../docs/compatibility/bb-0.52.0/README.md) and
+[disposal gate](../../docs/compatibility/bb-0.52.0/DEPLOYMENT-READY.md#questions-disposal-gate).
+
 ## BB 0.49.0 candidate audit (2026-11-12)
 
 Exact `desktop-v0.49.0`, SHA `7b26cae79ec978fafd0a5db0e8517e94f12eb8f4`,
@@ -184,7 +194,7 @@ Exact paths and SHA-256 are recorded in
    installed BB version, clones the matching `desktop-v<version>` tag, verifies
    every patch, runs focused tests/typechecks, and stages the built artifacts.
 3. Review the exact release's accepted stage and use its strict artifact verifier
-   and [deployment runbook](../../docs/compatibility/bb-0.49.0/DEPLOYMENT-READY.md).
+   and [deployment runbook](../../docs/compatibility/bb-0.52.0/DEPLOYMENT-READY.md).
    Root must pass the zero-pending/resolving-Questions-form gate before any
    Questions writes and again immediately before reload. Never use sync's
    unchecked `--deploy` copy path. Rollback uses only that release's full-set

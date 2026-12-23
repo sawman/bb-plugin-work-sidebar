@@ -48,7 +48,7 @@ absent-caller omission, and spawn-error propagation without task advancement.
 Only the host SDK boundary is fake; the Tasks implementations and DB are real.
 
 All cataloged Tasks releases (0.42.0, 0.42.1, 0.43.1, 0.43.3, 0.43.4, 0.44.0,
-0.45.0, 0.46.0, 0.46.1, 0.47.1 and 0.49.0) explicitly select this shared seam profile.
+0.45.0, 0.46.0, 0.46.1, 0.47.1, 0.49.0 and 0.52.0) explicitly select this shared seam profile.
 There is no new dependency or historical bypass. Original native acceptance was **0.47.1**. The 0.49 audit repeats the same
 24-test profile and both failure mutations against exact **0.49.0**; older
 release suites/builds were not rerun or retrospectively certified. Their existing exact-source/patch checks still apply;
@@ -81,6 +81,14 @@ copy; it does not install dependencies, build app artifacts, stage or deploy.
 The [current audit](../../docs/compatibility/bb-0.47.1/README.md#mandatory-tasks-behavior-gate)
 records validation and limits. The accepted artifact manifest and rollback
 payload remain unchanged by this test-only catalog/pipeline change.
+
+## BB 0.52.0 compatibility
+
+The [0.49 source patch](thread-workflow-v0.49.patch) applies unchanged to exact
+BB 0.52.0 and preserves the indexed thread read and CLI caller-parent
+forwarding. The 0.52.0 catalog runs the same mandatory native behavior gate.
+See the [audit](../../docs/compatibility/bb-0.52.0/README.md) and
+[pristine rollback](../rollback/bb-0.52.0/README.md).
 
 ## BB 0.49.0 candidate audit (2026-11-12)
 

@@ -1,0 +1,117 @@
+{
+  "bbVersion": "0.52.0",
+  "sdkVersion": "0.6.255",
+  "sourceRef": "desktop-v0.52.0",
+  "sourceCommit": "d7a3c5d715c00f32decdbaf309e9b74e1ae89de7",
+  "candidateCommit": "772378b638fb08b1fd8d120d22663390a4cc01e3",
+  "stageRoot": "/Users/matthewsaw/.bb/patch-staging/bb-0.52.0-2026-12-23T07-30-18-713Z",
+  "stageReceipt": {
+    "size": 1027,
+    "sha256": "f5aa33ba4ef0bd48cc1a46ec4ec14e23d2a7d2ffb87b7ec52fbf1f80ae15d50d"
+  },
+  "buildSourceRoot": "/var/folders/2p/_p95gdmd3rv2qzzhs0h2y2th0000gn/T/bb-plugin-sync-0.52.0-gabTyI/bb",
+  "appRoot": "/Applications/bb.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app",
+  "requiredFiles": [
+    "app.css",
+    "app.js",
+    "app.meta.json",
+    "server.js",
+    "server.js.map",
+    "server.meta.json"
+  ],
+  "rollbackManifest": "../../../bb-plugins/rollback/bb-0.52.0/manifest.json",
+  "patches": [
+    {
+      "path": "bb-plugins/ask-user-question/acp-continuation-v0.52.patch",
+      "size": 61901,
+      "sha256": "8ee8972587ef6fe6bbc29d1dd2b6ee1797fb3b11b0c0347a8472aa53f6908422"
+    },
+    {
+      "path": "bb-plugins/tasks/thread-workflow-v0.49.patch",
+      "size": 6612,
+      "sha256": "60c9448480df412ef6f3ea83e472f5eabbb9f5b402a1a016bd5c51321d5665ac"
+    }
+  ],
+  "plugins": [
+    {
+      "pluginId": "ask-user-question",
+      "installedPath": "server/dist/builtin-plugins/ask-user-question/dist",
+      "artifacts": [
+        {
+          "file": "app.css",
+          "size": 51981,
+          "sha256": "4443d99293ddf4c31cb53e0d2df680b78648f92045bfb9cb507d6fce1a814c41"
+        },
+        {
+          "file": "app.js",
+          "size": 234650,
+          "sha256": "ba949d43177fa7cdc3cc117eeafbc3fa525f9e2bb4c126428c6e910f3fa17005"
+        },
+        {
+          "file": "app.meta.json",
+          "size": 423,
+          "sha256": "34c4ac2112ee901c4359247a747d3122d6b7d826abeef725c0dfdc4a3b584af3"
+        },
+        {
+          "file": "server.js",
+          "size": 221046,
+          "sha256": "ed556f8fe43cb077a3b5feef04a67c7f9302f14a8f88df28850c96f09a3671c4"
+        },
+        {
+          "file": "server.js.map",
+          "size": 337857,
+          "sha256": "fc5e91431713a39dab435b1acf924c680137d915cd4fcef16ce99819e00f7694"
+        },
+        {
+          "file": "server.meta.json",
+          "size": 223,
+          "sha256": "24d950750daba19f31bf4be5363bc14f468340a6f8df48b8314281385994531a"
+        }
+      ],
+      "untouchedRuntimePackage": {
+        "size": 18,
+        "sha256": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae"
+      }
+    },
+    {
+      "pluginId": "tasks",
+      "installedPath": "server/dist/builtin-plugins/tasks/dist",
+      "artifacts": [
+        {
+          "file": "app.css",
+          "size": 171096,
+          "sha256": "67eada7b18a82dcd2cbfc48c521654d813393ecd8024eaa5bffb3b582ae02474"
+        },
+        {
+          "file": "app.js",
+          "size": 1147110,
+          "sha256": "74019ca8b7e4f0acd44d8ffd763ddd7d7c84e7427ece7e00f10ade0eb7330eff"
+        },
+        {
+          "file": "app.meta.json",
+          "size": 512,
+          "sha256": "15959c81ad00570af19991867e5e2f27cc29a4c4b85c87146ab7273179248595"
+        },
+        {
+          "file": "server.js",
+          "size": 348210,
+          "sha256": "11d2a04a45cd23242a08d2f3ba50a7a6afe99922dff9b5af4103b9f013b5256e"
+        },
+        {
+          "file": "server.js.map",
+          "size": 477276,
+          "sha256": "5771e7ed61c64caf2554ae60ec84d473534d5fca62842a3d98d8fd4730ce4d9d"
+        },
+        {
+          "file": "server.meta.json",
+          "size": 211,
+          "sha256": "2d4dfdebde70dcdd6ff7ba52bb2281b380da2a934fa35f5ec48e1210a33ff62a"
+        }
+      ],
+      "untouchedRuntimePackage": {
+        "size": 18,
+        "sha256": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae"
+      }
+    }
+  ]
+}

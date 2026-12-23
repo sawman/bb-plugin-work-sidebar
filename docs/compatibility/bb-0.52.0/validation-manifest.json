@@ -1,0 +1,173 @@
+{
+  "task": "BBPLUG-475",
+  "checkedAt": "2026-12-23T07:33:19.917268+00:00",
+  "candidateCommit": "772378b638fb08b1fd8d120d22663390a4cc01e3",
+  "sourceCommit": "d7a3c5d715c00f32decdbaf309e9b74e1ae89de7",
+  "sourceTree": "8ad57310fa8346375f7322632a5a8aaa2925cd30",
+  "toolchain": {
+    "node": "26.13.0",
+    "pnpm": "12.26.0",
+    "turbo": "2.11.13",
+    "virtualStore": "workspace-local",
+    "tiptapPm": "3.35.1",
+    "lockfile": {
+      "size": 1203191,
+      "sha256": "c786665c4955900f055193cfc443787f6718a94d52345745f3a14ed4abcfa1c0"
+    }
+  },
+  "results": {
+    "patchApply": "passed both",
+    "questions": {
+      "files": 5,
+      "passed": 143
+    },
+    "tasks": {
+      "files": 31,
+      "passed": 396,
+      "includesMandatoryGate": true,
+      "mandatoryPassed": 24
+    },
+    "hostOwningSuites": {
+      "files": 3,
+      "passed": 135
+    },
+    "acpSteering": {
+      "passed": 12
+    },
+    "nativeTypechecks": "both passed",
+    "targetCliBuilds": "both passed",
+    "tasksOfficialBuild": "passed",
+    "syncTests": 18,
+    "verifierTests": 9,
+    "exactStage": {
+      "overrides": 12,
+      "receipt": 1,
+      "status": "passed"
+    },
+    "pristineInstalled": {
+      "plugins": 3,
+      "files": 33,
+      "status": "passed"
+    },
+    "fixtureRestoreBoundary": "all 33 rollback files verified; copy, patched readback and complete backup validated",
+    "actualRuntimeAcceptance": "deferred; no installed writes, reload, restart, form reads or UI actions"
+  },
+  "rawEvidence": {
+    "archive": "/Users/matthewsaw/.bb/patch-staging/bb-0.52.0-2026-12-23T07-30-18-713Z-evidence.tar.gz",
+    "size": 18356,
+    "sha256": "9cc32f53116179497a08408ec3f6121d300be9dc59f633de8dd21e2c6e06fb21",
+    "members": [
+      {
+        "file": "catalog-preflight-final.log",
+        "size": 23465,
+        "sha256": "1d0051d3bc0977dabee52fd7509af701d745b9df8b40977cb4691207251a0a08",
+        "result": "Passed exact local source apply checks, frozen install, SDK build, 24 mandatory Tasks behavior tests, full Questions and Tasks suites, both native typechecks, dependency builds, and both target-CLI builds."
+      },
+      {
+        "file": "questions-red.log",
+        "size": 1555,
+        "sha256": "81d744ea92f0580fff1ad7afbdb32e9c2e9749d03908e3310e41882a9dc84733",
+        "result": "Observed adapter regression before the rebase fix."
+      },
+      {
+        "file": "tasks-red.log",
+        "size": 15621,
+        "sha256": "34cab75de846e02b3d0249c98eca3d63bf7a5f0606250ba4aaf7fb55623aff25",
+        "result": "Observed 20 failures and 4 passes in the mandatory gate on pristine Tasks."
+      },
+      {
+        "file": "tasks-green.log",
+        "size": 330,
+        "sha256": "76b37b402ad539963fde7da913b12d0ef2c19f5f1b971bba1d9f267f1778c550",
+        "result": "All 24 mandatory checks passed after applying the unchanged Tasks patch."
+      },
+      {
+        "file": "catalog-preflight-global-store-red.log",
+        "size": 22872,
+        "sha256": "b1739fd34b629056dea8398c807b8c26fc8198097d8a77a754016edc9702c160",
+        "result": "First sync exited 1 after 12 native Tasks editor diagnostics under the global virtual store."
+      },
+      {
+        "file": "tasks-pristine-typecheck-prepared.log",
+        "size": 1852,
+        "sha256": "657477b45f466545497dea4b197aab5130ec3f998d366354273679706c3d5245",
+        "result": "Same 12 native Tasks editor diagnostics on pristine source and prepared dependencies under the global virtual store."
+      },
+      {
+        "file": "tasks-target-probe.log",
+        "size": 1717,
+        "sha256": "b9278ab6ca006e35e60166e9a41a5c08129d9f55e8934e83ddb8b7635593fd6b",
+        "result": "Target CLI initially failed to resolve @tiptap/pm from tiptap-markdown under the global virtual store."
+      },
+      {
+        "file": "tasks-pristine-local-typecheck.log",
+        "size": 4996,
+        "sha256": "5423f7c9b5952245a8848813876cb04ef22b1a89d12ee87b4a0ba0d430564b35",
+        "result": "Pristine Tasks passed native typecheck after the workspace-local frozen install."
+      },
+      {
+        "file": "acp-bridge.log",
+        "size": 654,
+        "sha256": "8f11c8c81226d7f2c015dd26e83d8e0a1e93b5ad77dcd085631fde84812df9ec",
+        "result": "12 focused native ACP steering tests passed."
+      },
+      {
+        "file": "host-owning-gates.log",
+        "size": 637,
+        "sha256": "153d21d35f027bcfb83db110202935dd67ff6483763a9f4e8af3aaf875b7b924",
+        "result": "135 exact host tests passed."
+      },
+      {
+        "file": "verifier-red.log",
+        "size": 2789,
+        "sha256": "06be660ef9d5bc2f51c99d42e9a5ba91eedb4726f43c9257a74da993661b5af0",
+        "result": "Verifier regressions reproduced for incomplete staging and inability to verify the nested pristine inventory."
+      },
+      {
+        "file": "staging-red.log",
+        "size": 1770,
+        "sha256": "a6eb2ff2fc5561f7fc9197cf425e2982964f5e14524d5c635de577d890efb49f",
+        "result": "Sync regressions reproduced for incomplete staging and legacy deployment flag acceptance."
+      },
+      {
+        "file": "verifier-tests.log",
+        "size": 629,
+        "sha256": "e88e5e0778fa848cbc71c75b13b8c367deba540bf7bcae2d95c1655c5d16e45d",
+        "result": "9 verifier regressions passed."
+      },
+      {
+        "file": "sync-tests.log",
+        "size": 1387,
+        "sha256": "4b0617f29c773830072c6e645b2669afbd570d08be8d23e2e0d9ce0174b21053",
+        "result": "18 sync entrypoint regressions passed."
+      },
+      {
+        "file": "artifact-validation.log",
+        "size": 822,
+        "sha256": "643a4bfc80ab521b4060af069a658a3195d64273bd815295169021d24405e98f",
+        "result": "Exact stage and installed baseline passed read-only verification. Archive extraction, copy, readback, and backup passed against a fixture."
+      },
+      {
+        "file": "stopped-remote-fallback.log",
+        "size": 4536,
+        "sha256": "d241b87637b1b9597a2e3562de0f629b683888f44e5085ff6b1cef34272703aa",
+        "result": "Unintended read-only remote Git fallback stopped. Accepted run used local source and the catalog now forbids remote fallback for 0.52."
+      },
+      {
+        "file": "tasks-thread-workflow.behavior-results.json",
+        "size": 8693,
+        "sha256": "c301c6d8d6ce814a26b56b7b9452331bde0fa905bd5f306e4f49d2d149e47ab6"
+      },
+      {
+        "file": "artifact-manifest.json",
+        "size": 3827,
+        "sha256": "4daad61d8f555f2db1426e576ff93d39807a1faa1736fa7e854a0e87c8ea23e5"
+      },
+      {
+        "file": "pristine-rollback-manifest.json",
+        "size": 7590,
+        "sha256": "31ebf38656c65531acbecd5241b45578a34b3ac92acd88998f9e4c0fe2954044"
+      }
+    ]
+  }
+}

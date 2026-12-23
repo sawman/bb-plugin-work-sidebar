@@ -13,6 +13,13 @@ list for the same active ID. It preserves the original direct-lookup error for
 missing, deleted, or unreadable projects. The source patch is
 [personal-projects.patch](personal-projects.patch).
 
+## BB 0.52.0 compatibility
+
+Keep the built-in pristine on BB 0.52.0. Native `projects.get` and the
+Automations service support personal projects. See the
+[exact release audit](../../docs/compatibility/bb-0.52.0/README.md) and
+[pristine rollback](../rollback/bb-0.52.0/README.md).
+
 ## BB 0.49.0 candidate audit (2026-11-12)
 
 Exact `desktop-v0.49.0`, SHA `7b26cae79ec978fafd0a5db0e8517e94f12eb8f4`,
@@ -134,6 +141,6 @@ suite/typecheck/build, and verify the installed set against that exact release.
 
 Run `npm run bb-plugins:sync` for retained Questions/Tasks source gates. A missing
 catalog entry fails closed. Root deployment uses only the exact release's strict
-[artifact verifier and runbook](../../docs/compatibility/bb-0.49.0/DEPLOYMENT-READY.md),
+[artifact verifier and runbook](../../docs/compatibility/bb-0.52.0/DEPLOYMENT-READY.md),
 which preserve Automations' complete pristine set. Never use sync's unchecked
 `--deploy` copy path or restore another release's rollback payload.
