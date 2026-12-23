@@ -7,6 +7,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { queryKeys } from "../../../query-runtime";
 import { trackerKeys } from "../../tracker/model";
 import { normalizeThreadGroups } from "../model";
+import { threadPreferenceSchemas } from "../schemas";
 import {
   BRANCH_DIVERGENCE_REFRESH_MS,
   QUEUED_MESSAGE_REFRESH_MS,
@@ -83,6 +84,83 @@ describe("R9 Threads query ownership", () => {
     view.unmount();
     client.clear();
     vi.useRealTimers();
+  });
+
+  it("reads an oversized roster sequentially and retains its merged data when a later batch fails", async () => {
+    const client = new QueryClient();
+    const targets = Array.from({ length: 201 }, (_, index) => ({
+      threadId: `thr_${index}`,
+      environmentId: `env_${index}`,
+      branchName: `feature/${index}`,
+    }));
+    const firstBatch = deferred<void>();
+    const divergenceSchema = threadPreferenceSchemas.sidebarBranchDivergence;
+    const initialDivergences = Object.fromEntries(
+      targets.map(({ threadId, branchName }, index) => [
+        threadId,
+        index === 199
+          ? null
+          : { upstream: `origin/${branchName}`, ahead: index, behind: 1 },
+      ]),
+    );
+    const refreshError = new Error("last divergence batch failed");
+    let refreshing = false;
+    const rpc = {
+      call: vi.fn(async (method: string, input: { targets: typeof targets }) => {
+        expect(method).toBe("sidebarBranchDivergence");
+        const { targets: batch } = divergenceSchema.input.parse(input);
+        if (batch.length === 200) await firstBatch.promise;
+        if (refreshing && batch.length === 1) throw refreshError;
+        return divergenceSchema.output.parse({
+          divergences: Object.fromEntries(
+            batch.map(({ threadId }) => {
+              const value = initialDivergences[threadId];
+              return [threadId, refreshing && value ? { ...value, ahead: 999 } : value];
+            }),
+          ),
+        });
+      }),
+    };
+    const reversedTargets = [...targets].reverse();
+    const wrapper = queryWrapper(client);
+    const view = renderHook(
+      () => ({
+        roster: useSidebarBranchDivergenceQuery(
+          rpc as unknown as ThreadsRpc,
+          targets,
+          true,
+        ),
+        reordered: useSidebarBranchDivergenceQuery(
+          rpc as unknown as ThreadsRpc,
+          reversedTargets,
+          true,
+        ),
+      }),
+      { wrapper },
+    );
+
+    const expectedCalls = [
+      ["sidebarBranchDivergence", { targets: targets.slice(0, 200) }],
+      ["sidebarBranchDivergence", { targets: targets.slice(200) }],
+    ];
+    expect(rpc.call.mock.calls.map(([, input]) => input.targets.length)).toEqual([200]);
+    expect(view.result.current.roster.data).toBeUndefined();
+    await act(async () => firstBatch.resolve());
+    await waitFor(() => {
+      expect(view.result.current.roster.data).toEqual(initialDivergences);
+      expect(view.result.current.reordered.data).toBe(view.result.current.roster.data);
+    });
+    expect(rpc.call.mock.calls).toEqual(expectedCalls);
+
+    refreshing = true;
+    await act(async () => {
+      await expect(view.result.current.roster.refetch({ throwOnError: true }))
+        .rejects.toBe(refreshError);
+    });
+    expect(view.result.current.roster.data).toEqual(initialDivergences);
+    expect(rpc.call.mock.calls).toEqual([...expectedCalls, ...expectedCalls]);
+    view.unmount();
+    client.clear();
   });
 
   it("observes queued messages only while the Work tab is active", async () => {

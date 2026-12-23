@@ -104,6 +104,11 @@ Initial native toggle events caused by applying controlled open props do not
 write preferences or race another group mutation. Search expansion remains
 temporary and does not change saved disclosure state.
 
+The enhanced sidebar uses one branch divergence query per live roster. Each
+refresh reads the roster through sequential RPC batches of at most 200 targets
+and publishes the merged results by thread ID once all batches succeed. A
+failed batch leaves any previous successful roster data in the query cache.
+
 ## Recycle Bin and archive
 
 Recycle Bin is reversible plugin filing: record the previous group and entry

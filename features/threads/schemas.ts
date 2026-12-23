@@ -7,6 +7,7 @@ import {
   WORKING_PROVIDER_ANIMATIONS,
 } from "./sidebar-appearance";
 import { GROUP_ACTIVITY_STATES } from "./group-activity-priority";
+import { MAX_BRANCH_DIVERGENCE_TARGETS_PER_REQUEST } from "./branch-divergence-limits";
 
 const sidebarThreadGroup = z.object({
   id: z.string().regex(/^group_[a-z0-9_-]{1,48}$/),
@@ -89,7 +90,11 @@ export type SidebarBranchDivergence = z.infer<
 export const threadPreferenceSchemas = {
   sidebarBranchDivergence: {
     input: z
-      .object({ targets: z.array(branchDivergenceTargetSchema).max(200) })
+      .object({
+        targets: z
+          .array(branchDivergenceTargetSchema)
+          .max(MAX_BRANCH_DIVERGENCE_TARGETS_PER_REQUEST),
+      })
       .strict(),
     output: z
       .object({

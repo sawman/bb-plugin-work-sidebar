@@ -25,6 +25,7 @@ import { invalidateTaskQueries } from "../tasks/mutations";
 import { invalidateTracker } from "../tracker/queries";
 import { invalidateWorkContextCards } from "../work-context/queries";
 import type { RecycleBinEntry } from "./recycle-bin";
+import { MAX_BRANCH_DIVERGENCE_TARGETS_PER_REQUEST } from "./branch-divergence-limits";
 import type {
   SidebarBranchDivergence,
   SidebarBranchDivergenceTarget,
@@ -102,9 +103,20 @@ export function useSidebarBranchDivergenceQuery(
   const fingerprint = branchDivergenceFingerprint(targets);
   return useQuery({
     queryKey: threadQueryKeys.branchDivergence(fingerprint),
-    queryFn: async () =>
-      (await rpc.call("sidebarBranchDivergence", { targets: [...targets] }))
-        .divergences,
+    queryFn: async () => {
+      const divergences: Record<string, SidebarBranchDivergence | null> = {};
+      for (
+        let start = 0;
+        start < targets.length;
+        start += MAX_BRANCH_DIVERGENCE_TARGETS_PER_REQUEST
+      ) {
+        const batch = await rpc.call("sidebarBranchDivergence", {
+          targets: targets.slice(start, start + MAX_BRANCH_DIVERGENCE_TARGETS_PER_REQUEST),
+        });
+        Object.assign(divergences, batch.divergences);
+      }
+      return divergences;
+    },
     ...threadQueryPolicies.branchDivergence,
     enabled: active && targets.length > 0,
     refetchInterval:
