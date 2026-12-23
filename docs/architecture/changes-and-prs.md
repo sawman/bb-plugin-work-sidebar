@@ -233,6 +233,11 @@ boundaries and allow retry. Disposal clears pending ownership and caches.
 
 ## Interaction and status
 
+The Changes repository heading shows the full branch name and keeps PR, Stack
+and repository status badges beside it when space permits. At narrower widths,
+the badges flow below the branch and can wrap onto multiple lines. Long branch
+segments can break within a line so they stay within the card.
+
 PR disclosure expands that PR's files; checkout is a separate action. Keep
 disclosure stable by PR identity across summary/enrichment. Missing expanded
 files remain loading while enrichment is pending. Current/uncommitted files

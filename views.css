@@ -3235,8 +3235,20 @@ button.ws-provider-health:focus-visible {
 .ws-github-api-destructive {
   color: var(--destructive);
 }
+.ws-repository-card > .ws-card-heading {
+  flex-wrap: wrap;
+}
+.ws-repository-card > .ws-card-heading > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ws-repository-card > .ws-card-heading > .ws-card-heading-info {
+  max-width: 100%;
+  margin-inline-start: auto;
+}
 .ws-repository-heading-meta {
   display: inline-flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   justify-content: flex-end;
