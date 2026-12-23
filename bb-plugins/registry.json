@@ -391,6 +391,36 @@
           "sourcePatch": "bb-plugins/automations/personal-projects.patch"
         }
       ]
+    },
+    "0.52.0": {
+      "sourceRef": "desktop-v0.52.0",
+      "sourceCommit": "d7a3c5d715c00f32decdbaf309e9b74e1ae89de7",
+      "pnpmLocalVirtualStore": true,
+      "strictStaging": true,
+      "patches": [
+        {
+          "id": "ask-user-question-acp-continuation",
+          "pluginId": "ask-user-question",
+          "pluginPath": "plugins/ask-user-question",
+          "sourcePatch": "bb-plugins/ask-user-question/acp-continuation-v0.52.patch",
+          "turboFilter": "bb-plugin-ask-user-question"
+        },
+        {
+          "id": "tasks-thread-workflow",
+          "pluginId": "tasks",
+          "pluginPath": "plugins/tasks",
+          "sourcePatch": "bb-plugins/tasks/thread-workflow-v0.49.patch",
+          "turboFilter": "bb-plugin-tasks",
+          "behaviorGate": "tasks-thread-workflow-v1"
+        }
+      ],
+      "retiredPatches": [
+        {
+          "id": "automations-personal-projects",
+          "reason": "Native projects.get and Automations support personal projects in exact 0.52.0. Keep the pristine built-in.",
+          "sourcePatch": "bb-plugins/automations/personal-projects.patch"
+        }
+      ]
     }
   }
 }

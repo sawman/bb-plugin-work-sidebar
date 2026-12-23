@@ -1,0 +1,239 @@
+{
+  "bbVersion": "0.52.0",
+  "pluginSdkVersion": "0.6.255",
+  "sourceCommit": "d7a3c5d715c00f32decdbaf309e9b74e1ae89de7",
+  "kind": "pristine-installed-release-artifacts-matched-to-cached-update",
+  "artifactScope": "plugin-directory",
+  "appRoot": "/Applications/bb.app/Contents/Resources/app.asar.unpacked/node_modules/bb-app",
+  "appPackage": {
+    "size": 2906,
+    "sha256": "8a7ea29b322f8d70cd5fa13066c23de5143b446041753d5835dc0d1dc04e0287"
+  },
+  "cachedUpdate": {
+    "path": "/Users/matthewsaw/Library/Caches/@bbdesktop-updater/pending/bb-0.52.0-arm64.zip",
+    "size": 205381959,
+    "sha256": "23220d535b288ba0a237b88ec5aca211f305754ed19d84efae52c7af4d0316ac",
+    "sha512": "+wYXx0I+q108TXjmZA9azUzd6jdL5Arz40CZWVTmBsbcehptKYWYEf3WSPqnRpRbB8Mbfqk9XG0rki71QFSHEw==",
+    "updateInfoMatch": true
+  },
+  "archives": [
+    {
+      "pluginId": "ask-user-question",
+      "file": "ask-user-question.tar.gz",
+      "size": 25272,
+      "sha256": "2618521136b7bb9ccf463a32529b4bea95fe1871e61802f3435d65f67cbe7672"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "tasks.tar.gz",
+      "size": 403807,
+      "sha256": "52d54a8a0bbaafdd42badbaefe0f501fa3105d93291d5b5276da8565c851bcff"
+    },
+    {
+      "pluginId": "automations",
+      "file": "automations.tar.gz",
+      "size": 240273,
+      "sha256": "dd1e86aa55d1f80a1286a94b3baf26a01d2a91d1fef7b7fbee3cab632913868c"
+    }
+  ],
+  "artifacts": [
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/app.css",
+      "size": 50141,
+      "sha256": "1b0e7967a54c33300cc3ac26b703d30311a08371e187bdbbb0a063d64e60e0d3"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/app.js",
+      "size": 37171,
+      "sha256": "02ca53b8d4d46a2ab6b05de25075d701b8dd67a4aca25f0308b429c7e846004b"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/app.meta.json",
+      "size": 434,
+      "sha256": "5505f515eb1d2f7f0d140e8330cdbcaa3b4e0de31d0280c40d645a17dec70644"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/package.json",
+      "size": 18,
+      "sha256": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/server.js",
+      "size": 10569,
+      "sha256": "aaf413276f3139905a4542403b73d74e5875713fa3c6fd6e8c706f70322444f3"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/server.js.map",
+      "size": 9974,
+      "sha256": "6af009e523d62be28df69758b31e1eecaf9e90ee888640d05a9897b8ebca2f35"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "dist/server.meta.json",
+      "size": 223,
+      "sha256": "24d950750daba19f31bf4be5363bc14f468340a6f8df48b8314281385994531a"
+    },
+    {
+      "pluginId": "ask-user-question",
+      "file": "package.json",
+      "size": 1659,
+      "sha256": "cf57bf53bb045b0180060fe0af08db8595bec345d23f935b8906519c081bf73d"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/app.css",
+      "size": 171096,
+      "sha256": "67eada7b18a82dcd2cbfc48c521654d813393ecd8024eaa5bffb3b582ae02474"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/app.js",
+      "size": 956277,
+      "sha256": "7ce88c7e0afbd24823c3382fc28c87c8a76b202ae40661a56985171ae98618f7"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/app.meta.json",
+      "size": 523,
+      "sha256": "9c1848ec1440c1d5f4bb2ba19752d641fb06dc04fb99958b58a3c1cdbfd509d3"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/package.json",
+      "size": 18,
+      "sha256": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/server.js",
+      "size": 140989,
+      "sha256": "ee1005c484455bafce478a267f1f3e04f2f32db3c97310976442001bff0fa525"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/server.js.map",
+      "size": 153829,
+      "sha256": "a175f8b23ae67166cd62c5b47cfc92b261c88130e24bf5fbf1e6adf637048b01"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "dist/server.meta.json",
+      "size": 211,
+      "sha256": "2d4dfdebde70dcdd6ff7ba52bb2281b380da2a934fa35f5ec48e1210a33ff62a"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "package.json",
+      "size": 2647,
+      "sha256": "11d8731bea486b0a91d1aab4a9cb0e1b2d02c69a28be79bd59eec817532b6337"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "skills/tasks/SKILL.md",
+      "size": 5838,
+      "sha256": "c02eef5b2512e876702a72d708b1dbe42071ba4532ceebc6b128a727f1ce3d06"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "skills/tasks/references/attachments.md",
+      "size": 1347,
+      "sha256": "75588294ec58c7ae02ada0445305cd953abc1d67b9efdba55ff777567bb4cf42"
+    },
+    {
+      "pluginId": "tasks",
+      "file": "skills/tasks/references/delegation.md",
+      "size": 823,
+      "sha256": "02ab5deba931f1315ce6579a431e019ef3ca23c9a96f86cabc05495786e337b6"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/app.css",
+      "size": 161769,
+      "sha256": "fe72f1ce347f55dacbb73fd95ea544ef677cbdc8a8d9b1e8f3b655f97775f3e2"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/app.js",
+      "size": 758,
+      "sha256": "0d77549a8b4b5fa9a7a1c8b753b03a0cbfb4e29a7991d5ee5da0abbbd129cda0"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/app.meta.json",
+      "size": 635,
+      "sha256": "b46e112a25158f755469bed39ebd864926718089af5d243b5f5a14b4bfc00224"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/chunks/chunk-2A2Q3NBG.js",
+      "size": 41609,
+      "sha256": "64361adae44e140fa3436d5548786f18582d418f113f0a6c77a1a71c77298884"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/chunks/chunk-7KPLXHHF.js",
+      "size": 154013,
+      "sha256": "9e3acf2dd3af58d491650138a927c86e1532f6b2eddff534b63cf2ba611b2ec3"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/package.json",
+      "size": 18,
+      "sha256": "1239d4d885dcad42201a27ed9324f8f0f760b78700d8db9ced39a511cffe7eae"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/server.js",
+      "size": 221073,
+      "sha256": "d2e255aba593eff5b86bc8c39170f33562c3c84e333681a2f00b1afa81614565"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/server.js.map",
+      "size": 314231,
+      "sha256": "e652534d0f6354429ffae7881fd135f448261aa8482dbc9925dc33cb89383752"
+    },
+    {
+      "pluginId": "automations",
+      "file": "dist/server.meta.json",
+      "size": 217,
+      "sha256": "7d71650bacf8620fdd11333d6f408a3d05fb640a03869563a5c2a53437c1bb53"
+    },
+    {
+      "pluginId": "automations",
+      "file": "package.json",
+      "size": 1655,
+      "sha256": "2e9324692a002326b24876ce789dff10f7d4b6965fc1466dcd7673b8ec64274e"
+    },
+    {
+      "pluginId": "automations",
+      "file": "skills/automations/SKILL.md",
+      "size": 3945,
+      "sha256": "e84e6aeef2f2da3a74161be8f9e55be55871f58851ac35a2dfdf6f7200f23aa4"
+    },
+    {
+      "pluginId": "automations",
+      "file": "skills/automations/references/creation.md",
+      "size": 2229,
+      "sha256": "b816efc16a41bc861bd66e3d0c169b722bc04c7fbc14bb2ff34e60daf6896837"
+    },
+    {
+      "pluginId": "automations",
+      "file": "skills/automations/references/script-runtime.md",
+      "size": 5833,
+      "sha256": "1f38b24987ac6ab2487f52b48c74a1c86e5ef9af59a5ec99876299bd4fdaa734"
+    },
+    {
+      "pluginId": "automations",
+      "file": "skills/automations/references/updates.md",
+      "size": 3149,
+      "sha256": "97be0b091e44fde6a760a63bc5a663c93a043124107a7943b561b7e889f1286a"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ const catalog = JSON.parse(await readFile(join(repoRoot, "bb-plugins/registry.js
 
 // Run the actual sync entrypoint. Only external build tools are fixture executables;
 // no installed app, network, package manager, or plugin runtime is touched here.
-async function fixtureRun(t, { mode = "exit", deploy = false, changePlan } = {}) {
+async function fixtureRun(t, { mode = "exit", deploy = false, localSource = true, changePlan } = {}) {
   const root = await mkdtemp(join(tmpdir(), "bb-sync-gate-test-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const repository = join(root, "repo");
@@ -65,7 +65,8 @@ if (toolName === "git" && args[0] === "clone") {
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TMPDIR: root,
       BB_APP_ROOT: app, BB_PATCH_BB_CLI: join(bin, "target-bb"),
       BB_PATCH_STAGING_ROOT: join(root, "stage"), BB_PATCH_BACKUP_ROOT: join(root, "backup"),
-      BB_PATCH_SOURCE_ROOT: join(root, "local-source"), SOURCE_COMMIT: mode === "source-mismatch" ? "wrong-commit" : plan.sourceCommit,
+      BB_PATCH_SOURCE_ROOT: localSource ? join(root, "local-source") : "",
+      SOURCE_COMMIT: mode === "source-mismatch" ? "wrong-commit" : plan.sourceCommit,
       EVENTS: join(root, "events"), GATE_MODE: mode },
   });
   const events = await readFile(join(root, "events"), "utf8").catch(() => "");
@@ -117,6 +118,38 @@ test("successful native results allow normal suites, metadata checks and staging
   assert.match(outcome.stdout, /Mandatory 0.47.1 tasks-thread-workflow behavior: 24 passed/);
   assert.match(outcome.events, /target-bb/);
   assert.match(outcome.stdout, /Verified build staged/);
+});
+
+test("strict staging rejects a missing app artifact before publishing the stage", async t => {
+  const outcome = await fixtureRun(t, {
+    mode: "pass",
+    changePlan: (_entry, plan) => { plan.strictStaging = true; },
+  });
+  assert.notEqual(outcome.status, 0);
+  assert.match(outcome.events, /target-bb/);
+  assert.match(outcome.stderr, /artifact inventory/);
+  await assert.rejects(readdir(join(outcome.root, "stage")), { code: "ENOENT" });
+});
+
+test("strict staging refuses the legacy deployment flag before invoking any tools", async t => {
+  const outcome = await fixtureRun(t, {
+    mode: "pass",
+    deploy: true,
+    changePlan: (_entry, plan) => { plan.strictStaging = true; },
+  });
+  assert.notEqual(outcome.status, 0);
+  assert.match(outcome.stderr, /staging only/);
+  assert.equal(outcome.events, "");
+});
+
+test("strict staging requires the local source before invoking Git", async t => {
+  const outcome = await fixtureRun(t, {
+    localSource: false,
+    changePlan: (_entry, plan) => { plan.strictStaging = true; },
+  });
+  assert.notEqual(outcome.status, 0);
+  assert.match(outcome.stderr, /requires BB_PATCH_SOURCE_ROOT/);
+  assert.equal(outcome.events, "");
 });
 
 test("every cataloged Tasks patch selects the reviewed native profile", () => {

@@ -59,6 +59,36 @@ class ArtifactVerificationTests(unittest.TestCase):
         self.assertFalse(self.backup.exists())
         self.assertEqual((self.app / "server/dist/builtin-plugins/tasks/dist/server.js").read_bytes(), b"pristine")
 
+    def test_extra_stage_file_blocks_before_writes(self):
+        (self.stage / "tasks/extra.js").write_bytes(b"extra")
+        with self.assertRaisesRegex(ValueError, "file set mismatch"):
+            verifier.deploy(self.manifest, self.baseline, self.stage, self.app, self.backup)
+        self.assertFalse(self.backup.exists())
+
+    def test_full_plugin_directory_covers_top_level_manifest_and_nested_files(self):
+        self.baseline["artifactScope"] = "plugin-directory"
+        for entry in self.baseline["artifacts"]:
+            entry["file"] = f"dist/{entry['file']}"
+        for plugin in ("ask-user-question", "automations"):
+            target = self.app / "server/dist/builtin-plugins" / plugin / "package.json"
+            target.write_bytes(b"pristine")
+            self.baseline["artifacts"].append({"pluginId": plugin, "file": "package.json",
+                "size": 8, "sha256": hashlib.sha256(b"pristine").hexdigest()})
+        plugin_root = self.app / "server/dist/builtin-plugins/tasks"
+        for filename in ("package.json", "skills/tasks/SKILL.md"):
+            target = plugin_root / filename
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"pristine")
+            self.baseline["artifacts"].append({"pluginId": "tasks", "file": filename,
+                "size": 8, "sha256": hashlib.sha256(b"pristine").hexdigest()})
+        verifier.verify_baseline(self.manifest, self.baseline, self.app)
+        verifier.deploy(self.manifest, self.baseline, self.stage, self.app, self.backup)
+        verifier.verify_installed(self.manifest, self.baseline, self.app)
+        verifier.verify_baseline(self.manifest, self.baseline, self.backup)
+        (plugin_root / "skills/tasks/unexpected.md").write_bytes(b"extra")
+        with self.assertRaisesRegex(ValueError, "file set mismatch"):
+            verifier.verify_installed(self.manifest, self.baseline, self.app)
+
     def test_copy_and_readback_preserve_complete_backup(self):
         verifier.deploy(self.manifest, self.baseline, self.stage, self.app, self.backup)
         verifier.verify_installed(self.manifest, self.baseline, self.app)

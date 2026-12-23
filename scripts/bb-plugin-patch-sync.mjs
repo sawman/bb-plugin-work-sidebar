@@ -6,6 +6,8 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  readdir,
+  rename,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -27,11 +29,18 @@ const version = appPackage.version;
 const targetBbCli = process.env.BB_PATCH_BB_CLI ??
   join(appRoot, "host-daemon/dist/bb");
 const plan = registry.versions[version];
+const localSource = process.env.BB_PATCH_SOURCE_ROOT;
 
 if (plan === undefined) {
   throw new Error(
     `No catalog entry for installed BB ${version}. Add its source tag and rebase each patch before syncing.`,
   );
+}
+if (plan.strictStaging && deploy) {
+  throw new Error(`BB ${version} sync is staging only. Use the versioned deployment runbook.`);
+}
+if (plan.strictStaging && !localSource) {
+  throw new Error(`BB ${version} sync requires BB_PATCH_SOURCE_ROOT pointing to the exact local release source.`);
 }
 
 const coreArtifacts = [
@@ -48,7 +57,7 @@ const coreTests = plan.patches.flatMap((entry) => entry.coreTests ?? []);
 
 function run(command, commandArgs, options = {}) {
   console.log(`$ ${[command, ...commandArgs].join(" ")}`);
-  execFileSync(command, commandArgs, { stdio: "inherit", ...options });
+  execFileSync(command, commandArgs, { stdio: "inherit", env: standaloneBbEnvironment, ...options });
 }
 
 function sourcePatch(entry) {
@@ -61,6 +70,18 @@ function installedPluginDir(pluginId) {
 
 const standaloneBbEnvironment = { ...process.env };
 delete standaloneBbEnvironment.BB_CLI;
+if (plan.pnpmLocalVirtualStore) {
+  // pnpm 12's global layout drops Tasks' @tiptap/pm peer from the frozen graph.
+  // Use the same local layout for install and pnpm's nested pre-script checks.
+  standaloneBbEnvironment.PNPM_CONFIG_ENABLE_GLOBAL_VIRTUAL_STORE = "false";
+}
+
+function runTurbo(task, packageName) {
+  const turboArgs = ["run", task, `--filter=${packageName}`, "--force"];
+  // Turbo's strict mode drops the pnpm setting before it starts scripts.
+  if (plan.pnpmLocalVirtualStore) turboArgs.push("--env-mode=loose");
+  run(join(sourceRoot, "node_modules/.bin/turbo"), turboArgs, { cwd: sourceRoot });
+}
 
 const pluginArtifactNames = [
   "server.js",
@@ -82,6 +103,26 @@ async function copyPluginArtifacts(from, to) {
   }
 }
 
+async function verifyStrictBuild(entry, dist, sourceSdkVersion) {
+  const required = new Set([...pluginArtifactNames, "package.json"]);
+  const files = await readdir(dist, { withFileTypes: true });
+  if (files.length !== required.size || files.some(file => !file.isFile() || !required.has(file.name))) {
+    throw new Error(`Unexpected ${entry.pluginId} artifact inventory: ${files.map(file => file.name).sort().join(", ")}`);
+  }
+  for (const name of ["app.meta.json", "server.meta.json"]) {
+    const metadata = JSON.parse(await readFile(join(dist, name), "utf8"));
+    if (metadata.pluginId !== entry.pluginId || metadata.builtWith?.bbVersion !== version ||
+        metadata.builtWith?.pluginSdkVersion !== sourceSdkVersion || metadata.sdkVersion !== sourceSdkVersion) {
+      throw new Error(`Unexpected ${entry.pluginId} build metadata in ${name}.`);
+    }
+  }
+  const runtimePackage = await readFile(join(dist, "package.json"));
+  const pristinePackage = await readFile(join(installedPluginDir(entry.pluginId), "package.json"));
+  if (!runtimePackage.equals(pristinePackage)) {
+    throw new Error(`Unexpected ${entry.pluginId} runtime package. Review the versioned artifact inventory.`);
+  }
+}
+
 async function copyCoreArtifact(from, to) {
   await mkdir(dirname(to), { recursive: true });
   await copyFile(from, to);
@@ -93,6 +134,7 @@ const stagingRoot = join(
   process.env.BB_PATCH_STAGING_ROOT ?? join(process.env.HOME ?? "", ".bb/patch-staging"),
   `bb-${version}-${new Date().toISOString().replaceAll(/[:.]/g, "-")}`,
 );
+let pendingStage;
 
 // Node 25 starts without a browser localStorage implementation unless this is
 // supplied. Official plugin UI suites share that storage and are racy under
@@ -108,7 +150,6 @@ const pluginTestEnvironment = {
 try {
   // A previously fetched release checkout permits an entirely local preflight.
   // The immutable commit check below remains mandatory in either mode.
-  const localSource = process.env.BB_PATCH_SOURCE_ROOT;
   run("git", localSource
     ? ["clone", "--no-hardlinks", localSource, sourceRoot]
     : ["clone", "--depth", "1", "--branch", plan.sourceRef, registry.coreRepository, sourceRoot]);
@@ -134,22 +175,12 @@ try {
   run("pnpm", ["install", "--frozen-lockfile"], { cwd: sourceRoot });
   // Plugin tests import the SDK testing runtime. In newer BB releases pnpm
   // links its workspace package before that runtime's dist is built.
-  run(join(sourceRoot, "node_modules/.bin/turbo"), [
-    "run",
-    "build",
-    "--filter=@get-bb/plugin-sdk",
-    "--force",
-  ], { cwd: sourceRoot });
+  runTurbo("build", "@get-bb/plugin-sdk");
   await withPatchBehaviorGates({
     repoRoot, sourceRoot, version, plan, run, env: pluginTestEnvironment,
   }, async () => {
     if (coreArtifacts.length > 0) {
-      run(join(sourceRoot, "node_modules/.bin/turbo"), [
-        "run",
-        "build",
-        "--filter=@bb/server",
-        "--force",
-      ], { cwd: sourceRoot });
+      runTurbo("build", "@bb/server");
       for (const artifact of coreArtifacts) {
         await copyCoreArtifact(
           join(sourceRoot, artifact.sourcePath),
@@ -159,12 +190,7 @@ try {
     }
 
     if (coreTests.length > 0) {
-      run(join(sourceRoot, "node_modules/.bin/turbo"), [
-        "run",
-        "typecheck",
-        "--filter=@bb/server",
-        "--force",
-      ], { cwd: sourceRoot });
+      runTurbo("typecheck", "@bb/server");
       run("pnpm", [
         "--filter",
         "@bb/server",
@@ -186,42 +212,55 @@ try {
         "run",
         "--no-file-parallelism",
       ], { cwd: sourceRoot, env: pluginTestEnvironment });
-      run(join(sourceRoot, "node_modules/.bin/turbo"), [
-        "run",
-        "typecheck",
-        `--filter=${entry.turboFilter}`,
-        "--force",
-      ], { cwd: sourceRoot });
+      runTurbo("typecheck", entry.turboFilter);
       // Some official plugins import the SDK runtime rather than vendoring its
       // declarations. Build their dependency closure before the standalone CLI
       // build so module resolution tests the artifact we will actually stage.
-      run(join(sourceRoot, "node_modules/.bin/turbo"), [
-        "run",
-        "build",
-        `--filter=${entry.turboFilter}`,
-        "--force",
-      ], { cwd: sourceRoot });
+      runTurbo("build", entry.turboFilter);
       const pluginRoot = join(sourceRoot, entry.pluginPath);
+      const dist = join(pluginRoot, "dist");
+      if (plan.strictStaging) await rm(dist, { recursive: true, force: true });
       run(targetBbCli, ["plugin", "build", "."], {
         cwd: pluginRoot,
         env: standaloneBbEnvironment,
       });
-      const metadata = JSON.parse(await readFile(join(pluginRoot, "dist/server.meta.json"), "utf8"));
-      if (metadata.pluginId !== entry.pluginId || metadata.builtWith?.bbVersion !== version ||
-          metadata.builtWith?.pluginSdkVersion !== sourceSdkVersion || metadata.sdkVersion !== sourceSdkVersion) {
-        throw new Error(`Unexpected ${entry.pluginId} build metadata.`);
+      if (plan.strictStaging) {
+        await verifyStrictBuild(entry, dist, sourceSdkVersion);
+      } else {
+        const metadata = JSON.parse(await readFile(join(dist, "server.meta.json"), "utf8"));
+        if (metadata.pluginId !== entry.pluginId || metadata.builtWith?.bbVersion !== version ||
+            metadata.builtWith?.pluginSdkVersion !== sourceSdkVersion || metadata.sdkVersion !== sourceSdkVersion) {
+          throw new Error(`Unexpected ${entry.pluginId} build metadata.`);
+        }
+        await copyPluginArtifacts(dist, join(stagingRoot, entry.pluginId));
       }
-      await copyPluginArtifacts(join(pluginRoot, "dist"), join(stagingRoot, entry.pluginId));
     }
 
+    if (plan.strictStaging) {
+      await mkdir(dirname(stagingRoot), { recursive: true });
+      pendingStage = await mkdtemp(join(dirname(stagingRoot), ".bb-stage-"));
+      for (const entry of plan.patches) {
+        const target = join(pendingStage, entry.pluginId);
+        await mkdir(target);
+        for (const name of pluginArtifactNames) {
+          await copyFile(join(sourceRoot, entry.pluginPath, "dist", name), join(target, name));
+        }
+      }
+    }
     await writeFile(
-      join(stagingRoot, "manifest.json"),
+      join(pendingStage ?? stagingRoot, "manifest.json"),
       `${JSON.stringify({ version, sdkVersion: sourceSdkVersion, sourceRef: plan.sourceRef, sourceCommit: plan.sourceCommit, patches: plan.patches, retiredPatches: plan.retiredPatches ?? [], coreArtifacts }, null, 2)}\n`,
     );
+    if (pendingStage !== undefined) {
+      await rename(pendingStage, stagingRoot);
+      pendingStage = undefined;
+    }
     console.log(`Verified build staged at ${stagingRoot}`);
 
     if (!deploy) {
-      console.log("Not deployed. Re-run with --deploy after reviewing the staged artifacts.");
+      console.log(plan.strictStaging
+        ? "Staging only. Follow the versioned deployment runbook."
+        : "Not deployed. Re-run with --deploy after reviewing the staged artifacts.");
       process.exitCode = 0;
     } else {
       const backupRoot = join(
@@ -249,6 +288,7 @@ try {
     }
   });
 } finally {
+  if (pendingStage !== undefined) await rm(pendingStage, { recursive: true, force: true });
   if (!keepWorkspace) await rm(workspace, { recursive: true, force: true });
   else console.log(`Kept source workspace at ${workspace}`);
 }
