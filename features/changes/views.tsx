@@ -266,11 +266,11 @@ function readableStatus(status: string): string {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-function checkSummary(checks: CurrentPullRequestView["checks"]): string {
+function checkSummary(checks: CurrentPullRequestView["checks"], aggregateLabel: string): string {
   if (checks.failedCount === 0 && checks.pendingCount === 0) {
     return checks.passedCount > 0
       ? `${checks.passedCount} checks passed`
-      : "No checks";
+      : aggregateLabel;
   }
   return [
     checks.passedCount > 0 ? `${checks.passedCount} passed` : null,
@@ -317,7 +317,7 @@ function CurrentPullRequestDetails({
   const signal = pullRequestSignalPresentation(pullRequest.signal);
   const summary = [
     signal.review.label,
-    checkSummary(pullRequest.checks),
+    checkSummary(pullRequest.checks, signal.checks.label),
     readableStatus(pullRequest.mergeability.state),
   ].join(" · ");
   return (

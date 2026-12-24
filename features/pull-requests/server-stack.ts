@@ -3,6 +3,7 @@ import type { ServerLifecycle } from "../../server-lifecycle.js";
 import { githubObservation, readObservedGitHub } from "./source-observation.js";
 import { readSignalObservations, type SignalDemands } from "./signal-validation.js";
 import { readRestChecks, earliestValidation } from "./rest-checks.js";
+import { graphQlChecks, graphQlCheckContextSelection } from "./graphql-checks.js";
 import type {
   GitHubApiRunner,
   GitHubPullRequest,
@@ -12,11 +13,7 @@ import type {
 
 export const GITHUB_STACK_API_VERSION = "2026-03-10";
 export const GITHUB_ACCEPT_HEADER = "application/vnd.github+json";
-// Changes polls an active PR as frequently as every 30 seconds. Keep this
-// small server-side dedupe window below that cadence: otherwise a changed
-// GitHub review decision can survive a successful Changes refresh and render
-// as the previous state (for example, "Review pending" after approval).
-export const GITHUB_SIGNAL_CACHE_MS = 20_000;
+export { GITHUB_SIGNAL_CACHE_MS } from "./signal-validation.js";
 const GITHUB_GRAPHQL_BACKOFF_MS = 60 * 60_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -345,7 +342,7 @@ export async function readGitHubPullRequestFilePatch(
   return { kind: "patch", path, patch: file.patch, message: null };
 }
 
-function signalFromGraphql(value: unknown, validatedAt: number | null = null): GitHubSignal | null {
+function signalFromGraphql(value: unknown, validatedAt: number | null, contextLimit: number): GitHubSignal | null {
   if (!isRecord(value)) return null;
   const graphqlReviews = isRecord(value.reviews) ? value.reviews : null;
   // GitHub caps a GraphQL connection at 100. Do not guess a reviewer's
@@ -370,7 +367,11 @@ function signalFromGraphql(value: unknown, validatedAt: number | null = null): G
   const reviewerFact = reviewerFacts(reviewerStates);
   const hasReviewPeople = Boolean(graphqlReviews && Array.isArray(graphqlReviews.nodes));
   const hasReviewRequests = isRecord(value.reviewRequests) && Array.isArray(value.reviewRequests.nodes);
-  const hasChecks = isRecord(value.commits) && Array.isArray(value.commits.nodes);
+  const commits = isRecord(value.commits) && Array.isArray(value.commits.nodes) ? value.commits.nodes : null;
+  const latest = commits?.at(-1);
+  const commit = isRecord(latest) && isRecord(latest.commit) ? latest.commit : null;
+  const headMismatch = typeof commit?.oid === "string" && typeof value.headRefOid === "string" && commit.oid !== value.headRefOid;
+  const hasChecks = commits !== null && !headMismatch;
   const hasReview = Object.hasOwn(value, "reviewDecision") || hasReviewPeople || hasReviewRequests;
   if (!hasChecks && !hasReview) return null;
   const observation = { ...githubObservation(value, validatedAt),
@@ -381,14 +382,7 @@ function signalFromGraphql(value: unknown, validatedAt: number | null = null): G
   const mergeabilityState = conflicts ? "conflicts" as const : value.isDraft === true ? "draft" as const
     : ["BLOCKED", "BEHIND", "HAS_HOOKS"].includes(mergeStateStatus ?? "") ? "blocked" as const
       : mergeable === "MERGEABLE" || mergeStateStatus === "CLEAN" ? "mergeable" as const : "unknown" as const;
-  const commits = isRecord(value.commits) && Array.isArray(value.commits.nodes) ? value.commits.nodes : [];
-  const commit = commits[commits.length - 1];
-  const rollup = isRecord(commit) && isRecord(commit.commit) && isRecord(commit.commit.statusCheckRollup)
-    ? commit.commit.statusCheckRollup : null;
-  const state = String(rollup?.state ?? "");
-  const checks = state === "SUCCESS" ? "passing"
-    : state === "FAILURE" || state === "ERROR" ? "failed"
-      : state ? "pending" : "none";
+  const checks = headMismatch ? "unknown" : graphQlChecks(commit, observation.headSha ?? null, contextLimit);
   const head = typeof value.headRefName === "string" && value.headRefName ? value.headRefName : null;
   const base = typeof value.baseRefName === "string" && value.baseRefName ? value.baseRefName : null;
   return {
@@ -508,10 +502,6 @@ export async function readGitHubReviewCommentObservations(
   }
 }
 
-function signalKey(owner: string, repo: string, number: number) {
-  return `${owner}/${repo}#${number}`.toLowerCase();
-}
-
 export type GitHubRestPullRequest = {
   pullRequest: GitHubPullRequest;
   signal: GitHubSignal;
@@ -527,6 +517,35 @@ export type GitHubRestPullRequest = {
 
 function graphQlRateLimited(error: unknown) {
   return /graphql_rate_limit|API rate limit already exceeded|secondary rate limit/i.test(error instanceof Error ? error.message : String(error));
+}
+
+function restMetadataArgs(owner: string, repo: string, number: number) {
+  return ["api", "--method", "GET", `repos/${owner}/${repo}/pulls/${number}`,
+    "-H", `Accept: ${GITHUB_ACCEPT_HEADER}`, "-H", `X-GitHub-Api-Version: ${GITHUB_STACK_API_VERSION}`];
+}
+
+type PrObservation = import("./schemas.js").PullRequestObservation;
+
+function restPullRequestMetadata(value: Record<string, unknown>, number: number, observation: PrObservation): GitHubPullRequest {
+  const head = isRecord(value.head) && typeof value.head.ref === "string" ? value.head.ref : "";
+  const base = isRecord(value.base) && typeof value.base.ref === "string" ? value.base.ref : "";
+  return {
+    observations: {
+      ...(typeof value.title === "string" || value.title === null ? { title: observation } : {}),
+      ...(typeof value.state === "string" && typeof value.draft === "boolean" ? { lifecycle: observation } : {}),
+      ...(head || value.head === null ? { head: observation } : {}),
+      ...(base || value.base === null ? { base: observation } : {}),
+      ...(typeof value.review_comments === "number" || value.review_comments === null ? { comments: observation } : {}),
+    },
+    number,
+    head,
+    base,
+    title: typeof value.title === "string" ? value.title.trim() : "",
+    url: typeof value.html_url === "string" ? value.html_url : "",
+    state: value.merged === true ? "merged" : value.state === "closed" ? "closed" : "open",
+    draft: value.draft === true,
+    reviewCommentCount: typeof value.review_comments === "number" && Number.isFinite(value.review_comments) ? value.review_comments : 0,
+  };
 }
 
 export async function readGitHubSignals(
@@ -545,21 +564,27 @@ export async function readGitHubSignals(
       const assertCurrent = () => { if (revision !== lifecycle.remoteGeneration(`${owner}/${repo}`) || lifecycle.isDisposed) throw new Error("GitHub signals changed during the read."); };
       const signals = new Map<number, GitHubSignal>();
       if (Date.now() >= lifecycle.githubGraphqlBackoffUntil) {
+        const { commitFields, fragment, extraBuffer, limit } = graphQlCheckContextSelection(missing.length);
         const selections = missing.map((number, index) => [
           `p${index}: pullRequest(number: ${number}) {`,
           "title url state isDraft updatedAt headRefName baseRefName headRefOid baseRefOid reviewDecision mergeable mergeStateStatus isInMergeQueue",
           "reviewRequests(first: 100) { totalCount nodes { requestedReviewer { ... on User { login } ... on Team { slug } } } }",
           "reviews(last: 100) { totalCount nodes { author { login } state submittedAt } }",
-          "commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }",
+          `commits(last: 1) { nodes { commit { ${commitFields} } } }`,
           "}",
         ].join(" ")).join(" ");
         try {
-          const observed = await readObservedGitHub(run, ["api", "graphql", "-f", `query=query { repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${selections} } }`], 4_000_000, afterSequence);
+          const query = `query { repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(repo)}) { ${selections} } } ${fragment}`;
+          const observed = await readObservedGitHub(run, ["api", "graphql", "-f", `query=${query}`], 4_000_000 + extraBuffer, afterSequence);
           assertCurrent();
           const parsed: unknown = JSON.parse(observed.text);
           const repository = isRecord(parsed) && isRecord(parsed.data) && isRecord(parsed.data.repository) ? parsed.data.repository : {};
+          const errors = isRecord(parsed) && Array.isArray(parsed.errors) ? parsed.errors : [];
           missing.forEach((number, index) => {
-            const signal = signalFromGraphql(repository[`p${index}`], observed.validatedAt);
+            const alias = `p${index}`;
+            const partial = errors.some((error) => !isRecord(error) || !Array.isArray(error.path)
+              || error.path[0] !== "repository" || typeof error.path[1] !== "string" || error.path[1] === alias);
+            const signal = signalFromGraphql(repository[alias], observed.validatedAt, partial ? 0 : limit);
             if (!signal) return;
             signal.observations = Object.fromEntries(Object.entries(signal.observations ?? {}).map(([group, clock]) =>
               [group, { ...clock, ...(observed.sequence === undefined ? {} : { sequence: observed.sequence }), epoch: lifecycle.observationEpoch }]));
@@ -593,23 +618,14 @@ export async function readGitHubPullRequestRest(
   try {
     const headers = ["-H", `Accept: ${GITHUB_ACCEPT_HEADER}`, "-H", `X-GitHub-Api-Version: ${GITHUB_STACK_API_VERSION}`];
     const [metadataRead, reviewsRead] = await Promise.all([
-      readObservedGitHub(run, ["api", "--method", "GET", `repos/${owner}/${repo}/pulls/${number}`, ...headers], 2_000_000, afterSequence),
+      readObservedGitHub(run, restMetadataArgs(owner, repo, number), 2_000_000, afterSequence),
       readObservedGitHub(run, ["api", "--method", "GET", "--paginate", "--slurp", `repos/${owner}/${repo}/pulls/${number}/reviews?per_page=100`, ...headers], 2_000_000, afterSequence),
     ]);
     const pullRequest = JSON.parse(metadataRead.text) as unknown;
     const reviews = JSON.parse(reviewsRead.text) as unknown;
     if (!isRecord(pullRequest)) return null;
-    const head = isRecord(pullRequest.head) && typeof pullRequest.head.ref === "string" && pullRequest.head.ref
-      ? pullRequest.head.ref : null;
-    const base = isRecord(pullRequest.base) && typeof pullRequest.base.ref === "string" && pullRequest.base.ref
-      ? pullRequest.base.ref : null;
     const requestedReviewerList = restRequestedReviewerNames(pullRequest);
     const requestedReviewerUsers = restRequestedReviewerLogins(pullRequest);
-    const metadata = {
-      ...(head ? { head } : {}),
-      ...(base ? { base } : {}),
-      ...(requestedReviewerList.length ? { requestedReviewers: requestedReviewerList } : {}),
-    };
     const requestedReviewers = Array.isArray(pullRequest.requested_reviewers)
       ? pullRequest.requested_reviewers.length
       : 0;
@@ -626,28 +642,26 @@ export async function readGitHubPullRequestRest(
     const reviewerFact = reviewerFacts(reviewerStates);
     const metadataIdentity = { ...githubObservation(pullRequest, metadataRead.validatedAt), epoch: lifecycle.observationEpoch };
     const metadataObservation = { ...metadataIdentity, ...(metadataRead.sequence === undefined ? {} : { sequence: metadataRead.sequence }) };
+    const recoveredPullRequest = restPullRequestMetadata(pullRequest, number, metadataObservation);
+    const { head, base, title, url, state, draft } = recoveredPullRequest;
+    recoveredPullRequest.url ||= `https://github.com/${owner}/${repo}/pull/${number}`;
+    const metadata = {
+      ...(head ? { head } : {}),
+      ...(base ? { base } : {}),
+      ...(title ? { title } : {}),
+      ...(url ? { url } : {}),
+      ...(recoveredPullRequest.observations?.lifecycle ? { state: state === "open" && draft ? "draft" as const : state, draft } : {}),
+      ...(requestedReviewerList.length ? { requestedReviewers: requestedReviewerList } : {}),
+    };
     const reviewObservation = { ...metadataIdentity, ...earliestValidation([metadataRead, reviewsRead]),
       reviewIdentity: JSON.stringify([reviews, pullRequest.requested_reviewers ?? null, pullRequest.requested_teams ?? null]) };
     const observations = {
-      ...(typeof pullRequest.title === "string" || pullRequest.title === null ? { title: metadataObservation } : {}),
-      ...(typeof pullRequest.state === "string" && typeof pullRequest.draft === "boolean" ? { lifecycle: metadataObservation } : {}),
-      ...(head || pullRequest.head === null ? { head: metadataObservation } : {}),
-      ...(base || pullRequest.base === null ? { base: metadataObservation } : {}),
+      ...recoveredPullRequest.observations,
       review: reviewObservation, people: reviewObservation,
-      ...(typeof pullRequest.review_comments === "number" || pullRequest.review_comments === null ? { comments: { ...metadataObservation, reviewIdentity: reviewObservation.reviewIdentity } } : {}),
+      ...(recoveredPullRequest.observations?.comments ? { comments: { ...metadataObservation, reviewIdentity: reviewObservation.reviewIdentity } } : {}),
     };
+    recoveredPullRequest.observations = observations;
     const sha = isRecord(pullRequest.head) && typeof pullRequest.head.sha === "string" ? pullRequest.head.sha : null;
-    const recoveredPullRequest: GitHubPullRequest = {
-      observations,
-      number,
-      state: pullRequest.merged === true ? "merged" : pullRequest.state === "closed" ? "closed" : "open",
-      draft: pullRequest.draft === true,
-      head: head ?? "",
-      base: base ?? "",
-      title: typeof pullRequest.title === "string" ? pullRequest.title.trim() : "",
-      url: typeof pullRequest.html_url === "string" ? pullRequest.html_url : `https://github.com/${owner}/${repo}/pull/${number}`,
-      reviewCommentCount: typeof pullRequest.review_comments === "number" && Number.isFinite(pullRequest.review_comments) ? pullRequest.review_comments : 0,
-    };
     if (!sha) {
       const signal = {
         observations,
@@ -658,6 +672,7 @@ export async function readGitHubPullRequestRest(
         requestedReviewers: requestedReviewerList,
         reviewRequestCount: requests,
         ...metadata,
+        ...(observations.comments ? { reviewCommentCount: recoveredPullRequest.reviewCommentCount } : {}),
       } satisfies GitHubSignal;
       return {
         pullRequest: recoveredPullRequest,
@@ -674,7 +689,7 @@ export async function readGitHubPullRequestRest(
     const metadataFollowsSources = metadataRead.sequence !== undefined && [reviewsRead, ...checksRead.sources].every((source) =>
       source.sequence !== undefined && source.sequence < metadataRead.sequence!);
     const trailingMetadata = metadataFollowsSources ? metadataRead : await readObservedGitHub(run,
-      ["api", "--method", "GET", `repos/${owner}/${repo}/pulls/${number}`, ...headers], 2_000_000,
+      restMetadataArgs(owner, repo, number), 2_000_000,
       lifecycle.nextObservationSequence());
     const trailing = JSON.parse(trailingMetadata.text) as unknown;
     if (!isRecord(trailing) || !isRecord(trailing.head) || trailing.head.sha !== sha
@@ -705,6 +720,7 @@ export async function readGitHubPullRequestRest(
       reviewRequestCount: requests,
       checkDetails: checks,
       ...metadata,
+      ...(observations.comments ? { reviewCommentCount: recoveredPullRequest.reviewCommentCount } : {}),
     } satisfies GitHubSignal;
     if (revision !== lifecycle.remoteGeneration(`${owner}/${repo}`) || lifecycle.isDisposed) throw new Error("GitHub signals changed during the read.");
     return {
@@ -718,6 +734,42 @@ export async function readGitHubPullRequestRest(
   }
 }
 
+async function fillMissingStackMetadata(
+  member: GitHubPullRequest & GitHubSignal,
+  owner: string,
+  repo: string,
+  lifecycle: ServerLifecycle,
+  run: GitHubApiRunner,
+) {
+  if (!needsGitHubPullRequestRecovery(member)) return member;
+  const observations = { ...member.observations };
+  member = { ...member, observations };
+  try {
+    const source = await readObservedGitHub(run, restMetadataArgs(owner, repo, member.number), 2_000_000);
+    const value: unknown = JSON.parse(source.text);
+    if (isRecord(value)) {
+      const observation = { ...githubObservation(value, source.validatedAt), epoch: lifecycle.observationEpoch,
+        ...(source.sequence === undefined ? {} : { sequence: source.sequence }) };
+      const compatible = [observations.checks, observations.review].every((signal) =>
+        (!signal?.headSha || signal.headSha === observation.headSha)
+        && (!signal?.baseSha || signal.baseSha === observation.baseSha));
+      if (compatible) {
+        const metadata = restPullRequestMetadata(value, member.number, observation);
+        for (const group of ["title", "head", "base"] as const) {
+          if (member[group] || !metadata[group]) continue;
+          member[group] = metadata[group];
+          observations[group] = observation;
+        }
+        member.url ||= metadata.url;
+      }
+    }
+  } catch {
+    // A metadata read may fail while the observed checks and review remain usable.
+  }
+  member.url ||= `https://github.com/${owner}/${repo}/pull/${member.number}`;
+  return member;
+}
+
 export async function fetchGitHubStack(
   owner: string,
   repo: string,
@@ -727,37 +779,33 @@ export async function fetchGitHubStack(
   discovered?: ReturnType<typeof parseGitHubStackResponse>,
   requirements: Readonly<Record<number, SignalDemands>> = {},
 ): Promise<{ number: number; base: string; currentPullRequest: number; pullRequests: Array<GitHubPullRequest & GitHubSignal> } | null> {
+  const revision = lifecycle.remoteGeneration(`${owner}/${repo}`);
   const source = discovered === undefined ? await readObservedGitHub(run, githubStackApiArgs(owner, repo, pullRequest), 4_000_000) : null;
   const raw = source ? parseGitHubStackResponse(JSON.parse(source.text)) : discovered;
   if (source && raw) raw.pullRequests = raw.pullRequests.map((member) => ({ ...member,
     observations: Object.fromEntries(Object.entries(member.observations ?? {}).map(([group, clock]) => [group,
       { ...clock, validatedAt: source.validatedAt, ...(source.sequence === undefined ? {} : { sequence: source.sequence }), epoch: lifecycle.observationEpoch }])) }));
   if (!raw) return null;
-  const pullRequests = await Promise.all(raw.pullRequests.map(async (item) => {
-    if (!needsGitHubPullRequestRecovery(item)) return item;
-    const recovered = await readGitHubPullRequestRest(owner, repo, item.number, lifecycle, run);
-    if (!recovered) return { ...item, url: item.url || `https://github.com/${owner}/${repo}/pull/${item.number}` };
-    lifecycle.cacheGitHubPullRequestSignal(signalKey(owner, repo, item.number), recovered.signal, Date.now() + GITHUB_SIGNAL_CACHE_MS);
-    return { ...item, ...recovered.pullRequest };
-  }));
-  const numbers = pullRequests.map((item) => item.number);
+  const numbers = raw.pullRequests.map((item) => item.number);
   const [signals, reviewCommentCounts] = await Promise.all([
     readGitHubSignals(owner, repo, numbers, lifecycle, run, requirements),
     readGitHubReviewCommentObservations(owner, repo, numbers, run, lifecycle.observationEpoch),
   ]);
+  const pullRequests = await Promise.all(raw.pullRequests.map((item) => {
+    const signal = signals.get(item.number);
+    const counts = reviewCommentCounts.get(item.number);
+    return fillMissingStackMetadata({
+      ...item,
+      ...(signal ?? { checks: "unknown", review: "none" }),
+      observations: { ...item.observations, ...signal?.observations, ...(counts ? { comments: counts.observation } : {}) },
+      ...(counts ? { reviewCommentCounts: counts.counts, reviewCommentCount: counts.counts.unresolved + counts.counts.resolved } : {}),
+    }, owner, repo, lifecycle, run);
+  }));
+  if (revision !== lifecycle.remoteGeneration(`${owner}/${repo}`) || lifecycle.isDisposed) throw new Error("GitHub signals changed during the read.");
   return {
     number: raw.number,
     base: raw.base,
     currentPullRequest: pullRequest,
-    pullRequests: pullRequests.map((item) => {
-      const counts = reviewCommentCounts.get(item.number);
-      return {
-        ...item,
-        ...(signals.get(item.number) ?? { checks: "unknown", review: "none" }),
-        observations: { ...item.observations, ...signals.get(item.number)?.observations },
-        ...(counts ? { reviewCommentCounts: counts.counts, reviewCommentCount: counts.counts.unresolved + counts.counts.resolved } : {}),
-        ...(counts ? { observations: { ...item.observations, ...signals.get(item.number)?.observations, comments: counts.observation } } : {}),
-      };
-    }),
+    pullRequests,
   };
 }

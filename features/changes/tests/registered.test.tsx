@@ -614,6 +614,27 @@ describe("R13 registered Changes Work slot", () => {
     ).toBe("spin");
     slot.lifecycle.unmount();
   });
+  it.each([
+    ["passing", "passing", "Checks passing"],
+    ["failing", "failed", "Checks failed"],
+    ["pending", "pending", "Checks pending"],
+    ["unknown", "unknown", "Checks unavailable"],
+    ["no_checks", "none", "No checks"],
+  ] as const)("discloses aggregate-only Current PR checks in state %s", async (state, checks, label) => {
+    const pr = currentPr(42);
+    const slot = await changesSlot({
+      getChanges: () => changesResult(repository("available"), { currentPullRequest: {
+        ...pr,
+        checks: { state, totalCount: 0, passedCount: 0, pendingCount: 0, failedCount: 0 },
+        signal: { ...pr.signal, checks },
+      } }),
+    });
+    const disclosure = await slot.findByRole("button", { name: "Show changed files for pull request #42" });
+    fireEvent.click(disclosure);
+    expect(slot.getByText(`Approved · ${label} · Mergeable`)).toBeTruthy();
+    slot.lifecycle.unmount();
+  });
+
   it("renders the non-stack Current PR and discloses stack branch files through the PR row", async () => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,

@@ -120,8 +120,8 @@ publications and server generation guards reject retired in-flight work.
 
 Raw counters belong to their source checks observation. Aggregate GraphQL
 signals cannot invent passed totals or carry contradictory old failed/pending
-counts. Missing counts render with the existing unavailable/unknown count
-shape while the known aggregate signal controls status. People and comment
+counts. In the standalone Current PR details, an absent breakdown uses the
+shared status label from the aggregate signal. People and comment
 breakdowns survive only with compatible head/base SHAs and review identity;
 a newer opaque review change clears unproven supplementary data. Complete
 review-thread counts carry their own observation, rather than borrowing the
@@ -202,7 +202,30 @@ may issue multiple HTTP requests. The manually paged checks/status commands
 issue one HTTP request each. Backoff is never bypassed. The contracts are the
 GitHub [check-runs](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference)
 and [combined statuses](https://docs.github.com/en/rest/commits/statuses#get-the-combined-status-for-a-specific-reference)
-APIs. No additional scan is added on the normal GraphQL path.
+APIs. The REST check-run records lack workflow and event identity, so REST
+keeps all returned failures, including cancellations with a same-name success.
+
+The existing Stack, current PR and authored signal batch requests at most
+50 check contexts per PR and 480 across the document. Each PR gets the same
+page bound, and batches with room for fewer than two contexts per PR ask only
+for aggregate state. The context selection has a bounded additional response
+allowance and adds no commands or pagination. With complete, error-free
+contexts on the exact PR head, a failed rollup can be corrected when an older
+run in the same workflow and event accounts for the failure. Like native BB
+0.52, Work Sidebar identifies the latest run by workflow database ID, event
+and run number. It keeps every job of the latest run, other workflows and
+events, legacy statuses and checks that lack workflow identity. A surviving
+failure outranks pending, then unknown, then passing. An unexplained failure
+or an absent or incomplete context page retains the aggregate state. A
+reported commit that disagrees with the PR head supplies no check evidence.
+The corrected state carries the existing batch admission evidence and
+provides no raw check counts.
+
+Sparse Stack rows use metadata from that same signal batch before attempting
+recovery. A complete REST fallback reuses its PR metadata. If a row still
+lacks metadata, an existing PR metadata endpoint can fill the missing fields
+when its head and base agree with the observed check and review evidence.
+That metadata read leaves the check and review evidence intact.
 
 During active GraphQL backoff, REST cannot observe the complete
 mergeability/queue group. Its receipt remains unsatisfied and receives no proof;

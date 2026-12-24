@@ -432,10 +432,11 @@ describe("GitHub Stack enrichment ownership", () => {
     const graphqlCalls = run.mock.calls.filter(
       ([args]) => (args as readonly string[])[1] === "graphql",
     );
-    expect(graphqlCalls).toHaveLength(1);
-    expect((graphqlCalls[0]?.[0] as readonly string[]).join(" ")).toContain(
-      "reviewThreads(first: 100)",
-    );
+    expect(graphqlCalls).toHaveLength(2);
+    expect(graphqlCalls.some(([args]) => args.join(" ").includes("statusCheckRollup"))).toBe(true);
+    expect(graphqlCalls.some(([args]) => args.join(" ").includes("reviewThreads(first: 100)"))).toBe(true);
+    expect(run.mock.calls.filter(([args]) => args.some((arg) => arg.includes("/check-runs?per_page=100")))).toHaveLength(1);
+    expect(run.mock.calls.filter(([args]) => args.some((arg) => arg.endsWith("/reviews?per_page=100")))).toHaveLength(1);
   });
 
   it("recovers a missing stack-layer diff from the pull request files endpoint", async () => {

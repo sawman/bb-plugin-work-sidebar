@@ -7,6 +7,8 @@ type SignalGroup = "checks" | "review" | "mergeability";
 type Receipt = { group: SignalGroup; demand: PullRequestValidationDemand; sequence: number };
 export type PendingSignalValidation = Promise<GitHubSignal | null> & { receipts?: Receipt[]; admitted?: Receipt[] };
 export type SignalDemands = PullRequestValidationDemands[string];
+// Keep the signal dedupe window below the 30-second active Changes poll.
+export const GITHUB_SIGNAL_CACHE_MS = 20_000;
 const MAX_CLIENTS_PER_GROUP = 32;
 const groups: SignalGroup[] = ["checks", "review", "mergeability"];
 
@@ -150,7 +152,7 @@ export async function readSignalObservations(input: {
         result.set(number, observed);
         const validation = observed.observations?.checks?.validatedAt;
         lifecycle.cacheGitHubPullRequestSignal(key, observed,
-          Math.min(Date.now() + 20_000, validation == null ? Infinity : validation + 120_000));
+          Math.min(Date.now() + GITHUB_SIGNAL_CACHE_MS, validation == null ? Infinity : validation + 120_000));
       }
     } finally {
       for (const number of owned) {
